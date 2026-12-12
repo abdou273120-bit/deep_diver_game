@@ -2,135 +2,480 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>صياد الكنوز</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>صياد الكنوز - غواصة الصيد</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
+    * { box-sizing: border-box; user-select: none; }
     body {
-      font-family: Arial, sans-serif;
-      background: #0b2239;
-      color: #ffffff;
-      text-align: center;
-      padding: 20px;
       margin: 0;
+      padding: 0;
+      background: #061524;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #fff;
+      overflow: hidden;
+      text-align: center;
     }
-    .card {
-      background: #13385c;
-      border-radius: 16px;
-      padding: 20px;
-      max-width: 400px;
-      margin: 20px auto;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 450px;
+      margin: 0 auto;
+      background: linear-gradient(to bottom, #103254 0%, #0a2038 25%, #051222 70%, #020710 100%);
+      box-shadow: 0 0 20px rgba(0,0,0,0.8);
+      display: flex;
+      flex-direction: column;
     }
-    .stats {
-      font-size: 18px;
-      margin-bottom: 18px;
-      line-height: 1.8;
+    header {
+      padding: 10px;
+      background: rgba(10, 30, 54, 0.85);
+      border-bottom: 2px solid #00b4d8;
+      z-index: 10;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: space-around;
+      font-size: 14px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+    .stat-badge {
+      background: #0d2744;
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid #00b4d8;
+    }
+    .level-badge { border-color: #ffb703; }
+    .depth-badge { border-color: #2ec4b6; }
+    
+    #canvas-wrapper {
+      flex: 1;
+      position: relative;
+      width: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    
+    /* أزرار التحكم */
+    .controls {
+      padding: 12px;
+      background: rgba(10, 30, 54, 0.9);
+      border-top: 2px solid #00b4d8;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
     }
     button {
-      width: 100%;
-      padding: 14px;
-      margin: 8px 0;
+      font-family: inherit;
       border: none;
-      border-radius: 10px;
-      font-size: 16px;
+      border-radius: 12px;
       font-weight: bold;
       cursor: pointer;
+      font-size: 15px;
+      transition: transform 0.1s;
     }
-    .dig-btn { background: #00b4d8; color: #061826; }
-    .ad-btn { background: #ffb703; color: #1a1200; }
-    .lvl-btn { background: #2ec4b6; color: #05201d; }
-    .msg {
-      margin-top: 12px;
-      min-height: 24px;
-      font-size: 14px;
-      color: #ffd166;
+    button:active { transform: scale(0.97); }
+    
+    .shoot-btn {
+      flex: 2;
+      background: #ffb703;
+      color: #1a1200;
+      padding: 14px;
+      font-size: 17px;
+      box-shadow: 0 4px 10px rgba(255,183,3,0.3);
+    }
+    .upgrade-btn {
+      flex: 1.2;
+      background: #2ec4b6;
+      color: #041f1c;
+      padding: 14px;
+      font-size: 13px;
+    }
+    .ad-btn {
+      width: 100%;
+      background: #00b4d8;
+      color: #031c2b;
+      padding: 10px;
+      font-size: 13px;
+    }
+    
+    /* تنبيهات */
+    #catch-alert {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(0, 180, 216, 0.95);
+      color: #061524;
+      padding: 12px 24px;
+      border-radius: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      pointer-events: none;
+      display: none;
+      z-index: 20;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+      animation: popAlert 1s ease-out forwards;
+    }
+    @keyframes popAlert {
+      0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+      20% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      80% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -60%) scale(0.9); opacity: 0; }
     }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h2>⚓ صياد الكنوز</h2>
-    <div class="stats">
-      <div>💰 التوكن: <strong id="tokens">0</strong></div>
-      <div>🌊 المستوى: <strong id="level">1</strong></div>
-      <div>📺 إعلانات اليوم: <strong id="adsCount">0</strong> / 10</div>
+
+<div id="game-container">
+  <header>
+    <div class="stats-row">
+      <div class="stat-badge">💰 <span id="tokens">0</span> توكن</div>
+      <div class="stat-badge level-badge">🌊 مستوى: <span id="level">1</span></div>
+      <div class="stat-badge depth-badge">📏 عمق: <span id="max-depth">300m</span></div>
     </div>
+  </header>
 
-    <button class="dig-btn" onclick="collectTreasure()">⛏️ ابحث عن كنز (+10 نقاط بحث)</button>
-    <button class="ad-btn" onclick="watchAd()">📺 شاهد إعلان (+50 توكن)</button>
-    <button class="lvl-btn" id="upgradeBtn" onclick="upgradeLevel()">⬆️ تطوير المستوى (يحتاج 100 توكن)</button>
-
-    <div class="msg" id="msg"></div>
+  <div id="canvas-wrapper">
+    <canvas id="gameCanvas"></canvas>
+    <div id="catch-alert"></div>
   </div>
 
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+  <div class="controls">
+    <div class="btn-row">
+      <button class="shoot-btn" onclick="launchHook()">⚓ أطلق الصنارة!</button>
+      <button class="upgrade-btn" id="upgradeBtn" onclick="upgradeLevel()">⬆️ ترقية (150 توكن)</button>
+    </div>
+    <button class="ad-btn" onclick="watchAd()">📺 إعلان (+50 توكن | متبقي <span id="ad-count">10</span>)</button>
+  </div>
+</div>
 
-    let tokens = Number(localStorage.getItem("dd_tokens") || 0);
-    let level = Number(localStorage.getItem("dd_level") || 1);
-    let adsCount = Number(localStorage.getItem("dd_ads") || 0);
+<script>
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
 
-    function getUpgradeCost(currentLevel) {
-      return currentLevel * 100;
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // إعداد حجم الكانفاس التفاعلي
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // البيانات والتقدم
+  let tokens = Number(localStorage.getItem("dd_tokens") || 0);
+  let level = Number(localStorage.getItem("dd_level") || 1);
+  let adsCount = Number(localStorage.getItem("dd_ads") || 0);
+
+  // إعدادات المستويات والعمق
+  function getDepthForLevel(lvl) {
+    return 200 + (lvl * 100); // كل مستوى يزيد العمق 100 متر
+  }
+  function getUpgradeCost(lvl) {
+    return lvl * 150;
+  }
+
+  // الغواصة
+  const sub = {
+    x: 0,
+    y: 65,
+    width: 65,
+    height: 40,
+    direction: 1, // 1 يمين، -1 يسار
+    speed: 1.5
+  };
+
+  // الصنارة / الخطاف
+  const hook = {
+    x: 0,
+    y: 0,
+    angle: 0,
+    swingSpeed: 0.03,
+    swingDir: 1,
+    length: 30,
+    maxLength: 0, // تعتمد على عمق الكانفاس
+    state: "swing", // swing, shooting, retrieving, caught
+    speed: 5,
+    caughtItem: null
+  };
+
+  // أنواع الكنوز والأسماك المتوفرة حسب المستوى
+  const itemTypes = [
+    { name: "سمكة صغيرة", emoji: "🐟", value: 10, weight: 1, minLvl: 1 },
+    { name: "سمكة زرقاء", emoji: "🐠", value: 15, weight: 1, minLvl: 1 },
+    { name: "نجمة بحر", emoji: "⭐", value: 12, weight: 1.2, minLvl: 1 },
+    { name: "حقيبة عملات", emoji: "💰", value: 30, weight: 1.5, minLvl: 1 },
+    { name: "سبيكة ذهب", emoji: "🪙", value: 50, weight: 2.2, minLvl: 2 },
+    { name: "صندوق كنز برونزي", emoji: "📦", value: 65, weight: 2.8, minLvl: 2 },
+    { name: "سمكة قرش صغيرة", emoji: "🦈", value: 80, weight: 3.2, minLvl: 3 },
+    { name: "صندوق كنز ملكي", emoji: "👑", value: 120, weight: 3.5, minLvl: 3 },
+    { name: "جوهرة زرقاء", emoji: "💎", value: 150, weight: 1.4, minLvl: 4 },
+    { name: "كنز الأعماق المفقود", emoji: "🔱", value: 250, weight: 4.0, minLvl: 5 },
+    { name: "حجر ثقيل", emoji: "🪨", value: 5, weight: 5.0, minLvl: 1 } // حجر ثقيل يعيق السحب
+  ];
+
+  let items = [];
+
+  // توليد الكنوز والأسماك
+  function spawnItems() {
+    items = [];
+    const maxItems = 7 + level * 2;
+    const availableTypes = itemTypes.filter(t => level >= t.minLvl);
+    
+    for (let i = 0; i < maxItems; i++) {
+      const type = availableTypes[Math.floor(Math.random() * availableTypes.length)];
+      items.push({
+        x: 30 + Math.random() * (canvas.width - 60),
+        y: 130 + Math.random() * (canvas.height - 180),
+        type: type,
+        size: 22,
+        speedX: (Math.random() - 0.5) * 0.8, // حركة خفيفة لبعض الكنوز/الأسماك
+        dir: Math.random() > 0.5 ? 1 : -1
+      });
     }
+  }
 
-    function saveData() {
-      localStorage.setItem("dd_tokens", tokens);
-      localStorage.setItem("dd_level", level);
-      localStorage.setItem("dd_ads", adsCount);
-      render();
+  // إطلاق الخطاف
+  function launchHook() {
+    if (hook.state === "swing") {
+      hook.state = "shooting";
     }
+  }
 
-    function collectTreasure() {
-      const reward = 10 * level;
-      tokens += reward;
-      showMsg(`جمعت ${reward} توكن من الغوص!`);
+  // ترقية المستوى
+  function upgradeLevel() {
+    const cost = getUpgradeCost(level);
+    if (tokens < cost) {
+      alert(`تحتاج ${cost} توكن لتطوير المستوى والوصول لعمق أكبر!`);
+      return;
+    }
+    tokens -= cost;
+    level++;
+    saveData();
+    spawnItems();
+    showAlert(`🎉 صرت في المستوى ${level}! العمق زاد لـ ${getDepthForLevel(level)}m`);
+  }
+
+  // مشاهدة الإعلان
+  function watchAd() {
+    if (adsCount >= 10) {
+      showAlert("وصلت للحد الأقصى للإعلانات اليوم!");
+      return;
+    }
+    showAlert("📺 جاري عرض الإعلان... (5 ثوانٍ)");
+    setTimeout(() => {
+      adsCount++;
+      tokens += 50;
       saveData();
+      showAlert("🎁 مبروك! +50 توكن");
+    }, 5000);
+  }
+
+  function showAlert(text) {
+    const alertBox = document.getElementById("catch-alert");
+    alertBox.innerText = text;
+    alertBox.style.display = "block";
+    setTimeout(() => { alertBox.style.display = "none"; }, 2500);
+  }
+
+  function saveData() {
+    localStorage.setItem("dd_tokens", tokens);
+    localStorage.setItem("dd_level", level);
+    localStorage.setItem("dd_ads", adsCount);
+    updateUI();
+  }
+
+  function updateUI() {
+    document.getElementById("tokens").innerText = tokens;
+    document.getElementById("level").innerText = level;
+    document.getElementById("max-depth").innerText = `${getDepthForLevel(level)}m`;
+    document.getElementById("ad-count").innerText = 10 - adsCount;
+    document.getElementById("upgradeBtn").innerText = `⬆️ ترقية (${getUpgradeCost(level)} توكن)`;
+  }
+
+  // حلقة التحديث والرسم الأساسية
+  function update() {
+    // 1. حركة الغواصة في الأعلى
+    sub.x += sub.speed * sub.direction;
+    if (sub.x <= 10 || sub.x >= canvas.width - sub.width - 10) {
+      sub.direction *= -1;
     }
 
-    function watchAd() {
-      if (adsCount >= 10) {
-        showMsg("وصلت للحد الأقصى للإعلانات اليوم (10/10).");
-        return;
+    // نقطة انطلاق الخطاف من منتصف أسفل الغواصة
+    const pivotX = sub.x + sub.width / 2;
+    const pivotY = sub.y + sub.height - 5;
+
+    // 2. حركة الخطاف
+    if (hook.state === "swing") {
+      hook.x = pivotX;
+      hook.y = pivotY;
+      hook.angle += hook.swingSpeed * hook.swingDir;
+      if (hook.angle > 1.2 || hook.angle < -1.2) {
+        hook.swingDir *= -1;
       }
-      // هنا مكان ربط مشغل الإعلانات الحقيقي لاحقاً
-      showMsg("جاري تشغيل الإعلان التجريبي (5 ثوانٍ)...");
-      setTimeout(() => {
-        adsCount += 1;
-        tokens += 50;
-        showMsg("مبروك! ربحت +50 توكن بعد مشاهدة الإعلان.");
-        saveData();
-      }, 5000);
-    }
+    } else if (hook.state === "shooting") {
+      hook.length += hook.speed;
+      hook.x = pivotX + Math.sin(hook.angle) * hook.length;
+      hook.y = pivotY + Math.cos(hook.angle) * hook.length;
 
-    function upgradeLevel() {
-      const cost = getUpgradeCost(level);
-      if (tokens < cost) {
-        showMsg(`ما يكفيش! تحتاج ${cost} توكن لتطوير المستوى.`);
-        return;
+      // فحص الاصطدام بالكنوز والأسماك
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const dist = Math.hypot(hook.x - item.x, hook.y - item.y);
+        if (dist < item.size + 12) {
+          hook.caughtItem = item;
+          items.splice(i, 1);
+          hook.state = "retrieving";
+          break;
+        }
       }
-      tokens -= cost;
-      level += 1;
-      showMsg(`مبروك! أصبحت في المستوى ${level}!`);
-      saveData();
+
+      // إذا تجاوز حدود الشاشة
+      if (hook.y >= canvas.height - 30 || hook.x < 10 || hook.x > canvas.width - 10) {
+        hook.state = "retrieving";
+      }
+    } else if (hook.state === "retrieving") {
+      const pullSpeed = hook.caughtItem ? Math.max(1.5, hook.speed / hook.caughtItem.type.weight) : hook.speed;
+      hook.length -= pullSpeed;
+      if (hook.length <= 30) {
+        hook.length = 30;
+        hook.state = "swing";
+        if (hook.caughtItem) {
+          const val = hook.caughtItem.type.value;
+          tokens += val;
+          showAlert(`⚓ اصطدت ${hook.caughtItem.type.name}! (+${val} توكن)`);
+          saveData();
+          hook.caughtItem = null;
+          if (items.length < 4) spawnItems(); // إعادة التعبئة تلقائياً
+        }
+      }
+      hook.x = pivotX + Math.sin(hook.angle) * hook.length;
+      hook.y = pivotY + Math.cos(hook.angle) * hook.length;
     }
 
-    function showMsg(text) {
-      document.getElementById("msg").innerText = text;
-    }
+    // حركة الأسماك الخفيفة
+    items.forEach(item => {
+      if (item.type.emoji === "🐟" || item.type.emoji === "🐠" || item.type.emoji === "🦈") {
+        item.x += item.speedX;
+        if (item.x < 20 || item.x > canvas.width - 20) item.speedX *= -1;
+      }
+    });
+  }
 
-    function render() {
-      document.getElementById("tokens").innerText = tokens;
-      document.getElementById("level").innerText = level;
-      document.getElementById("adsCount").innerText = adsCount;
-      const cost = getUpgradeCost(level);
-      document.getElementById("upgradeBtn").innerText = `⬆️ تطوير المستوى (يحتاج ${cost} توكن)`;
-    }
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    render();
-  </script>
+    // رسم البحر والعمق المتدرج
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    gradient.addColorStop(0, '#11355a');
+    gradient.addColorStop(0.2, '#0c2541');
+    gradient.addColorStop(0.7, '#061628');
+    gradient.addColorStop(1, '#020912');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // خط سطح الماء وتدرج الضوء
+    ctx.fillStyle = '#164373';
+    ctx.fillRect(0, 0, canvas.width, 50);
+
+    // أشعة شمسية خفيفة
+    ctx.fillStyle = 'rgba(0, 180, 216, 0.08)';
+    ctx.beginPath();
+    ctx.moveTo(canvas.width / 2, 0);
+    ctx.lineTo(0, canvas.height);
+    ctx.lineTo(canvas.width, canvas.height);
+    ctx.closePath();
+    ctx.fill();
+
+    // رسم الكنوز والأسماك
+    items.forEach(item => {
+      ctx.font = `${item.size}px Arial`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.type.emoji, item.x, item.y);
+    });
+
+    // رسم حبل الصنارة
+    const pivotX = sub.x + sub.width / 2;
+    const pivotY = sub.y + sub.height - 5;
+    ctx.strokeStyle = '#b5e2fa';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(pivotX, pivotY);
+    ctx.lineTo(hook.x, hook.y);
+    ctx.stroke();
+
+    // رسم الخطاف (المرساة / الصنارة)
+    ctx.save();
+    ctx.translate(hook.x, hook.y);
+    ctx.rotate(hook.angle);
+    ctx.strokeStyle = '#ffd166';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 8, 0, Math.PI);
+    ctx.stroke();
+    ctx.fillStyle = '#ffd166';
+    ctx.fillText("⚓", 0, 0);
+    
+    // رسم الكنز الممسوك إن وجد
+    if (hook.caughtItem) {
+      ctx.font = "20px Arial";
+      ctx.fillText(hook.caughtItem.type.emoji, 0, 12);
+    }
+    ctx.restore();
+
+    // رسم الغواصة
+    ctx.save();
+    ctx.translate(sub.x + sub.width / 2, sub.y + sub.height / 2);
+    if (sub.direction === -1) {
+      ctx.scale(-1, 1);
+    }
+    ctx.font = "38px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🛸", 0, 0); // شكل غواصة كرتونية
+    ctx.restore();
+
+    // مؤشر عمق متحرك على الجانب
+    ctx.fillStyle = "rgba(255, 255, 255, 0.4)";
+    ctx.font = "10px Arial";
+    ctx.textAlign = "left";
+    for (let d = 50; d < canvas.height - 20; d += 60) {
+      const realDepth = Math.round((d / canvas.height) * getDepthForLevel(level));
+      ctx.fillText(`-${realDepth}m`, 10, d);
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+      ctx.beginPath();
+      ctx.moveTo(40, d);
+      ctx.lineTo(60, d);
+      ctx.stroke();
+    }
+  }
+
+  function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+  }
+
+  // البداية
+  spawnItems();
+  updateUI();
+  gameLoop();
+</script>
+
 </body>
 </html>
