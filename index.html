@@ -83,6 +83,19 @@
       z-index: 12;
     }
 
+    #sound-toggle {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(3, 12, 24, 0.82);
+      border: 1px solid rgba(144, 224, 239, 0.45);
+      color: #fff;
+      padding: 5px 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      z-index: 15;
+    }
+
     #hint-bar {
       position: absolute;
       bottom: 6px;
@@ -203,6 +216,7 @@
   <div id="canvas-wrapper">
     <canvas id="gameCanvas"></canvas>
     <div id="depth-indicator">📏 العمق: <span id="current-depth-m">0</span>m</div>
+    <button id="sound-toggle" onclick="toggleSound()" title="تشغيل/كتم الصوت">🔊</button>
     <div id="catch-alert"></div>
     <div id="hint-bar">🚢 لديك 5 محاولات مجانية يومياً — اضغط "أنزل الصنارة" للغوص</div>
   </div>
@@ -222,6 +236,145 @@
   const tg = window.Telegram.WebApp;
   tg.ready();
   tg.expand();
+
+  // نظام المؤثرات الصوتية عبر Web Audio API بدون الحاجة لملفات خارجية
+  let soundEnabled = localStorage.getItem("dd_sound") !== "false";
+  let audioCtx = null;
+
+  function getAudioContext() {
+    if (!soundEnabled) return null;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioCtx) {
+      audioCtx = new AudioContextClass();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    localStorage.setItem("dd_sound", String(soundEnabled));
+    document.getElementById("sound-toggle").innerText = soundEnabled ? "🔊" : "🔇";
+    if (soundEnabled) {
+      getAudioContext();
+      playCatchSound();
+    }
+  }
+
+  // 1. صوت صيد كنز أو سمكة
+  function playCatchSound() {
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+
+    const now = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(520, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  // 2. صوت تفجير عند لمس المتفجرات
+  function playExplosionSound() {
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+
+    const now = ctxAudio.currentTime;
+    const duration = 0.45;
+    const sampleRate = ctxAudio.sampleRate;
+    const bufferSize = Math.floor(sampleRate * duration);
+    const buffer = ctxAudio.createBuffer(1, bufferSize, sampleRate);
+    const data = buffer.getChannelData(0);
+
+    for (let i = 0; i < bufferSize; i++) {
+      const decay = Math.pow(1 - i / bufferSize, 1.8);
+      data[i] = (Math.random() * 2 - 1) * decay;
+    }
+
+    const noise = ctxAudio.createBufferSource();
+    noise.buffer = buffer;
+
+    const filter = ctxAudio.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(340, now);
+    filter.frequency.exponentialRampToValueAtTime(65, now + duration);
+
+    const gain = ctxAudio.createGain();
+    gain.gain.setValueAtTime(0.35, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noise.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctxAudio.destination);
+
+    noise.start(now);
+    noise.stop(now + duration);
+  }
+
+  // 3. صوت كسب التوكن عند إتمام الاصطياد
+  function playTokenGainSound() {
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+
+    const now = ctxAudio.currentTime;
+    const notes = [660, 880, 1174];
+    notes.forEach((freq, idx) => {
+      const osc = ctxAudio.createOscillator();
+      const gain = ctxAudio.createGain();
+      const start = now + idx * 0.075;
+
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, start);
+
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.16, start + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
+
+      osc.connect(gain);
+      gain.connect(ctxAudio.destination);
+
+      osc.start(start);
+      osc.stop(start + 0.17);
+    });
+  }
+
+  // 4. صوت صرف التوكن عند الشراء أو الترقية
+  function playTokenSpendSound() {
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+
+    const now = ctxAudio.currentTime;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(460, now);
+    osc.frequency.exponentialRampToValueAtTime(240, now + 0.15);
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
 
   // معرف الوحدة الإعلانية الخاص بك على AdsGram
   const ADSGRAM_BLOCK_ID = "65040";
@@ -302,7 +455,7 @@
     x: canvas.width / 2,
     worldY: REST_WORLD_Y,
     targetX: canvas.width / 2,
-    state: "idle", // idle, down, up
+    state: "idle",
     downSpeed: 2.5,
     upSpeed: 3.0,
     caughtItems: []
@@ -371,6 +524,7 @@
   }
 
   function handleMove(clientX) {
+    getAudioContext();
     const rect = canvas.getBoundingClientRect();
     let relX = clientX - rect.left;
     relX = Math.max(28, Math.min(canvas.width - 28, relX));
@@ -390,6 +544,7 @@
   });
 
   function launchHook() {
+    getAudioContext();
     if (hook.state !== "idle") return;
 
     if (attempts <= 0) {
@@ -411,6 +566,7 @@
   }
 
   function buyCatchCapacity() {
+    getAudioContext();
     if (tokens < capCost) {
       showAlert(`تحتاج ${capCost} توكن لزيادة سعة الصيد!`, true);
       return;
@@ -418,11 +574,13 @@
     tokens -= capCost;
     catchCapacity += 1;
     capCost += getRandomIncreaseAbove6();
+    playTokenSpendSound();
     saveData();
     showAlert(`🧺 السعة صارت ${catchCapacity} كنوز! السعر القادم: ${capCost}`);
   }
 
   function buyLineLength() {
+    getAudioContext();
     if (tokens < lenCost) {
       showAlert(`تحتاج ${lenCost} توكن لزيادة طول الصنارة!`, true);
       return;
@@ -430,11 +588,13 @@
     tokens -= lenCost;
     lineLengthMeters += 3;
     lenCost += getRandomIncreaseAbove6();
+    playTokenSpendSound();
     saveData();
     showAlert(`🎣 زاد طول الصنارة +3m ليصبح ${lineLengthMeters}m! السعر القادم: ${lenCost}`);
   }
 
   function upgradeLevel() {
+    getAudioContext();
     const cost = getLevelUpCost(level);
     if (tokens < cost) {
       showAlert(`تحتاج ${cost} توكن لرفع المستوى!`, true);
@@ -442,6 +602,7 @@
     }
     tokens -= cost;
     level += 1;
+    playTokenSpendSound();
     saveData();
     showAlert(`🌊 مبروك! وصلت للمستوى ${level} (عمق البحر ${getLevelSeaDepth(level)}m)`);
   }
@@ -449,6 +610,7 @@
   let isAdLoading = false;
 
   async function watchAdForAttempts() {
+    getAudioContext();
     if (isAdLoading) return;
 
     if (adsWatchedToday >= MAX_DAILY_ADS) {
@@ -469,6 +631,7 @@
       await adsgramController.show();
       adsWatchedToday += 1;
       attempts += ATTEMPTS_PER_AD;
+      playTokenGainSound();
       saveData();
       showAlert(`🎯 اكتمل الإعلان! حصلت على +${ATTEMPTS_PER_AD} محاولات إنزال صنارة`);
     } catch (err) {
@@ -505,6 +668,7 @@
 
   function updateUI() {
     const remainingAds = Math.max(0, MAX_DAILY_ADS - adsWatchedToday);
+    document.getElementById("sound-toggle").innerText = soundEnabled ? "🔊" : "🔇";
     document.getElementById("tokens").innerText = tokens;
     document.getElementById("attempts").innerText = attempts;
     document.getElementById("level").innerText = level;
@@ -602,6 +766,7 @@
           let earned = 0;
           hook.caughtItems.forEach(c => earned += c.type.value);
           tokens += earned;
+          playTokenGainSound();
           saveData();
           showAlert(`✅ اصطدت ${hook.caughtItems.length} كنز (+${earned} توكن)`);
           hook.caughtItems = [];
@@ -637,6 +802,7 @@
       if (!b.revealed) continue;
       const dist = Math.hypot(hook.x - b.x, hook.worldY - b.worldY);
       if (dist < 22) {
+        playExplosionSound();
         explosionEffect = { x: b.x, screenY: b.worldY - cameraScrollY, timer: 25 };
         hook.caughtItems = [];
         hook.state = "idle";
@@ -657,6 +823,7 @@
         const dist = Math.hypot(hook.x - item.x, hook.worldY - item.worldY);
         if (dist < 25) {
           hook.caughtItems.push(item);
+          playCatchSound();
           items.splice(i, 1);
 
           if (hook.caughtItems.length >= catchCapacity && hook.state === "down") {
@@ -697,7 +864,6 @@
     const maxLevelMeters = Math.max(10, getLevelSeaDepth(level));
     const depthRatio = Math.min(1, depthMeters / maxLevelMeters);
 
-    // خلفية البحر المتدرجة من الأفتح إلى الأغمق والمظلم في الأعماق
     const seaGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
     if (!isFishing) {
       seaGrad.addColorStop(0, '#1b5280');
@@ -719,7 +885,6 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // علامات عمق متدرجة تتحرك مع الهبوط
     if (isFishing) {
       ctx.save();
       ctx.font = "10px Arial";
@@ -743,7 +908,6 @@
       ctx.restore();
     }
 
-    // سطح الماء والسفينة
     const waterLineScreenY = (ship.y + ship.height - 2) - cameraScrollY;
     const shipScreenY = ship.y - cameraScrollY;
 
@@ -771,7 +935,6 @@
       ctx.restore();
     }
 
-    // الأسماك والكنوز المضيئة في الظلام
     items.forEach((item, idx) => {
       if (!item.revealed) return;
       const screenY = item.worldY - cameraScrollY;
@@ -779,7 +942,6 @@
       drawGlowingEmoji(item.type.emoji, item.x, screenY, item.size, item.type.glow, idx);
     });
 
-    // المتفجرات المضيئة
     bombs.forEach((b, idx) => {
       if (!b.revealed) return;
       const screenY = b.worldY - cameraScrollY;
@@ -787,7 +949,6 @@
       drawGlowingEmoji("💣", b.x, screenY, b.size, "#ff4d6d", idx + 5);
     });
 
-    // حبل الصنارة والصنارة
     const pivotScreenX = ship.x + ship.width / 2;
     const pivotScreenY = Math.max(-40, waterLineScreenY);
     const hookScreenY = hook.worldY - cameraScrollY;
