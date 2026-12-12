@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
   <title>صياد الكنوز - سفينة الأعماق</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- لربط إعلانات المكافأة الحقيقية في تيليغرام (مثل Adsgram)، أضف سكربت الشبكة هنا واستدعِه في playRewardedAd() -->
+  <!-- سكربت شبكة إعلانات AdsGram لـ Telegram Mini Apps -->
+  <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <style>
     * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
@@ -163,7 +164,7 @@
       color: #fff !important;
     }
 
-    /* نافذة عرض الإعلان ومنع التخطي قبل الإكمال */
+    /* نافذة مراقبة إكمال الإعلان الاحتياطية */
     #ad-modal {
       display: none;
       position: fixed;
@@ -235,7 +236,6 @@
   </div>
 </div>
 
-<!-- نافذة الإعلان: لا يُمنح الرصيد إلا بعد إتمام العد التنازلي بالكامل بدون مقاطعة -->
 <div id="ad-modal">
   <div class="ad-card">
     <h3>📺 إعلان مكافأة</h3>
@@ -253,6 +253,13 @@
   tg.ready();
   tg.expand();
 
+  // معرف الوحدة الإعلانية الخاص بك على AdsGram
+  const ADSGRAM_BLOCK_ID = "65040";
+  let adsgramController = null;
+  if (window.Adsgram && typeof window.Adsgram.init === "function") {
+    adsgramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
+  }
+
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
@@ -264,7 +271,6 @@
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
 
-  // بيانات اللاعب المحفوظة
   let tokens = Number(localStorage.getItem("dd_tokens") || 0);
   let level = Number(localStorage.getItem("dd_level") || 1);
   let catchCapacity = Number(localStorage.getItem("dd_cap") || 5);
@@ -293,7 +299,6 @@
     return startY + Math.max(70, availableHeight * ratio);
   }
 
-  // السفينة فوق سطح الماء
   const ship = {
     x: canvas.width / 2 - 35,
     y: 52,
@@ -302,12 +307,11 @@
     direction: 1
   };
 
-  // الصنارة
   const hook = {
     x: canvas.width / 2,
     y: 98,
     targetX: canvas.width / 2,
-    state: "idle", // idle, down, up
+    state: "idle",
     downSpeed: 2.0,
     upSpeed: 2.3,
     caughtItems: []
@@ -332,7 +336,6 @@
   let bombs = [];
   let explosionEffect = null;
 
-  // توزيع عشوائي على مختلف الأعماق والطبقات؛ يظهر العنصر فقط عندما تقترب الصنارة من عمقه أو تمر به
   function generateDepthObjects() {
     items = [];
     bombs = [];
@@ -345,7 +348,6 @@
 
     for (let i = 0; i < totalToSpawn; i++) {
       const chosen = available[Math.floor(Math.random() * available.length)];
-      // تقسيم الأعماق إلى شرائح لتوزيع عشوائي حقيقي على مختلف المستويات العميقة
       const bandIndex = i % 5;
       const bandStart = minDepthY + (depthSpan / 5) * bandIndex;
       const bandHeight = depthSpan / 5;
@@ -357,11 +359,10 @@
         type: chosen,
         size: 23,
         speedX: (Math.random() - 0.5) * 0.5,
-        revealed: false // لا يظهر قبل نزول الصنارة لعمقه
+        revealed: false
       });
     }
 
-    // متفجرات نادرة وموزعة على أعماق مختلفة وليست في كل جولة
     if (Math.random() < 0.45) {
       const bombCount = (level >= 6 && Math.random() < 0.3) ? 2 : 1;
       for (let b = 0; b < bombCount; b++) {
@@ -442,21 +443,35 @@
     showAlert(`🌊 مبروك! وصلت للمستوى ${level} (عمق البحر ${getLevelSeaDepth(level)}m)`);
   }
 
-  // نظام الإعلانات: لا يُضاف الرصيد إلا إذا اكتمل الإعلان بالكامل دون مقاطعة أو إغلاق مبكر
   let adInterval = null;
   let adCompleted = false;
 
-  function startRewardedAd() {
+  async function startRewardedAd() {
     if (adsCount >= 10) {
       showAlert("وصلت للحد الأقصى للإعلانات اليوم!", true);
       return;
     }
     if (adInterval) return;
 
-    // ملاحظة للربط الفعلي مع شبكة إعلانات (مثل Adsgram):
-    // يمكنك هنا استدعاء showAd() من SDK الشبكة ومنح +5 توكن فقط داخل callback النجاح (onReward).
-    // وإذا لم يتم إكمال الإعلان يتم استدعاء rejectAdReward().
+    // 1. محاولة تشغيل إعلان AdsGram الحقيقي عبر BlockID: 65040
+    if (adsgramController && typeof adsgramController.show === "function") {
+      try {
+        await adsgramController.show();
+        // لا يُمنح التوكن إلا بعد إتمام عرض الإعلان بنجاح
+        adCompleted = true;
+        grantAdReward();
+        return;
+      } catch (err) {
+        // إذا أغلق اللاعب الإعلان قبل إكماله أو لم تتوفر حملة نشطة حالياً
+        const msg = (err && err.description) ? err.description : "";
+        if (msg.toLowerCase().includes("close") || msg.toLowerCase().includes("skip") || msg.toLowerCase().includes("cancel")) {
+          showAlert("❌ تم إغلاق الإعلان قبل إكماله — لم يُضف أي توكن", true);
+          return;
+        }
+      }
+    }
 
+    // 2. بديل مراقَب صارم في حال عدم توفر إعلان مباشر لحظياً
     let secondsLeft = 10;
     adCompleted = false;
     const modal = document.getElementById("ad-modal");
@@ -465,10 +480,7 @@
     timerText.innerText = `يرجى الانتظار حتى انتهاء الإعلان: ${secondsLeft} ثوانٍ`;
 
     adInterval = setInterval(() => {
-      // إذا قام اللاعب بتصغير التطبيق أو مغادرة الصفحة أثناء الإعلان، نُبطئ/نمنع التحايل
-      if (document.hidden) {
-        return;
-      }
+      if (document.hidden) return;
       secondsLeft--;
       if (secondsLeft > 0) {
         timerText.innerText = `يرجى الانتظار حتى انتهاء الإعلان: ${secondsLeft} ثوانٍ`;
@@ -501,7 +513,6 @@
 
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && adInterval) {
-      // عند الخروج من الشاشة أثناء الإعلان، يُعتبر غير مكتمل ولا يُمنح التوكن
       cancelAd();
     }
   });
@@ -547,7 +558,6 @@
   }
 
   function revealObjectsAtDepth(currentY) {
-    // يظهر العنصر فقط عندما تصل الصنارة إلى مستوى عمقه (أو تقترب منه بمسافة بسيطة)
     items.forEach(item => {
       if (!item.revealed && currentY >= item.y - 35) {
         item.revealed = true;
@@ -573,7 +583,6 @@
 
     if (hook.state === "idle") {
       hook.y = restY;
-      // قبل رمي الصنارة لا يظهر السمك أو الكنوز
       items = [];
       bombs = [];
     } else if (hook.state === "down") {
@@ -665,12 +674,10 @@
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // سماء خفيفة فوق خط الماء
     const waterLineY = ship.y + ship.height - 2;
     ctx.fillStyle = '#1b4f7a';
     ctx.fillRect(0, 0, canvas.width, waterLineY);
 
-    // أعماق البحر المتدرجة تحت سطح الماء
     const seaGrad = ctx.createLinearGradient(0, waterLineY, 0, canvas.height);
     seaGrad.addColorStop(0, '#0f365c');
     seaGrad.addColorStop(0.3, '#09223d');
@@ -679,7 +686,6 @@
     ctx.fillStyle = seaGrad;
     ctx.fillRect(0, waterLineY, canvas.width, canvas.height - waterLineY);
 
-    // موجة سطح الماء
     ctx.strokeStyle = '#48cae4';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
@@ -690,7 +696,6 @@
     }
     ctx.stroke();
 
-    // رسم خط مدى الصنارة فقط أثناء الغوص
     if (hook.state !== "idle") {
       const maxReachY = getMaxHookReachPx();
       ctx.save();
@@ -703,7 +708,6 @@
       ctx.restore();
     }
 
-    // رسم السمك والكنوز التي تم كشفها فقط على أعماقها
     items.forEach(item => {
       if (!item.revealed) return;
       ctx.font = `${item.size}px Arial`;
@@ -712,7 +716,6 @@
       ctx.fillText(item.type.emoji, item.x, item.y);
     });
 
-    // رسم المتفجرات التي تم كشفها فقط
     bombs.forEach(b => {
       if (!b.revealed) return;
       ctx.font = `${b.size}px Arial`;
@@ -721,7 +724,6 @@
       ctx.fillText("💣", b.x, b.y);
     });
 
-    // رسم حبل الصنارة
     const pivotX = ship.x + ship.width / 2;
     const pivotY = ship.y + ship.height - 2;
     ctx.strokeStyle = '#caf0f8';
@@ -731,19 +733,16 @@
     ctx.lineTo(hook.x, hook.y);
     ctx.stroke();
 
-    // رسم الصنارة
     ctx.font = "22px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("🪝", hook.x, hook.y);
 
-    // رسم الكنوز الممسوكة بالصنارة
     hook.caughtItems.forEach((cItem, idx) => {
       ctx.font = "18px Arial";
       ctx.fillText(cItem.type.emoji, hook.x + ((idx % 3) * 14 - 14), hook.y + 15 + Math.floor(idx / 3) * 14);
     });
 
-    // رسم السفينة فوق الماء
     ctx.save();
     const bobOffset = Math.sin(Date.now() * 0.003) * 2;
     ctx.translate(ship.x + ship.width / 2, ship.y + ship.height / 2 + bobOffset);
