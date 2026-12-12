@@ -223,8 +223,8 @@
   tg.ready();
   tg.expand();
 
-  // معرف الوحدة الإعلانية الخاص بك على AdsGram[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
-  const ADSGRAM_BLOCK_ID = "65040";[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)
+  // معرف الوحدة الإعلانية الخاص بك على AdsGram
+  const ADSGRAM_BLOCK_ID = "65040";
   let adsgramController = null;
   if (window.Adsgram && typeof window.Adsgram.init === "function") {
     adsgramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
@@ -250,7 +250,6 @@
   let attempts = Number(localStorage.getItem("dd_attempts") ?? FREE_DAILY_ATTEMPTS);
   let adsWatchedToday = Number(localStorage.getItem("dd_ads_today") || 0);
 
-  // تجديد الـ 5 محاولات المجانية وعداد الإعلانات اليومية (10 إعلانات/يوم) عند دخول يوم جديد
   if (savedDay !== getTodayKey()) {
     savedDay = getTodayKey();
     attempts = Math.max(attempts, FREE_DAILY_ATTEMPTS);
@@ -265,8 +264,8 @@
 
   function resizeCanvas() {
     const rect = canvas.parentElement.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
+    canvas.width = Math.max(200, rect.width);
+    canvas.height = Math.max(240, rect.height);
   }
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
@@ -284,11 +283,11 @@
   }
 
   const PX_PER_METER = 14;
+  const REST_WORLD_Y = 120;
 
   function getMaxWorldHookY() {
-    const startWorldY = 120;
     const effectiveMeters = Math.min(lineLengthMeters, getLevelSeaDepth(level));
-    return startWorldY + effectiveMeters * PX_PER_METER;
+    return REST_WORLD_Y + Math.max(10, effectiveMeters) * PX_PER_METER;
   }
 
   const ship = {
@@ -301,11 +300,11 @@
 
   const hook = {
     x: canvas.width / 2,
-    worldY: 120,
+    worldY: REST_WORLD_Y,
     targetX: canvas.width / 2,
-    state: "idle",
-    downSpeed: 2.2,
-    upSpeed: 2.6,
+    state: "idle", // idle, down, up
+    downSpeed: 2.5,
+    upSpeed: 3.0,
     caughtItems: []
   };
 
@@ -336,7 +335,7 @@
 
     const available = treasureCatalog.filter(t => level >= t.minLvl);
     const totalToSpawn = Math.max(catchCapacity + 6, 12 + Math.min(level * 2, 16));
-    const minWorldY = 175;
+    const minWorldY = REST_WORLD_Y + 55;
     const maxWorldY = Math.max(minWorldY + 140, getMaxWorldHookY() - 25);
     const spanY = maxWorldY - minWorldY;
 
@@ -348,7 +347,7 @@
       const objWorldY = bandStart + Math.random() * Math.max(15, bandHeight - 10);
 
       items.push({
-        x: 34 + Math.random() * (canvas.width - 68),
+        x: 34 + Math.random() * Math.max(40, canvas.width - 68),
         worldY: objWorldY,
         type: chosen,
         size: 25,
@@ -361,7 +360,7 @@
       const bombCount = (level >= 6 && Math.random() < 0.3) ? 2 : 1;
       for (let b = 0; b < bombCount; b++) {
         bombs.push({
-          x: 40 + Math.random() * (canvas.width - 80),
+          x: 40 + Math.random() * Math.max(40, canvas.width - 80),
           worldY: minWorldY + 40 + Math.random() * Math.max(60, spanY - 50),
           size: 23,
           speedX: (Math.random() - 0.5) * 0.45,
@@ -402,8 +401,8 @@
     saveData();
 
     generateDepthObjects();
+    hook.worldY = REST_WORLD_Y + 2;
     hook.state = "down";
-    hook.worldY = 120;
     cameraScrollY = 0;
     hook.caughtItems = [];
     document.getElementById("shootBtn").disabled = true;
@@ -447,7 +446,6 @@
     showAlert(`🌊 مبروك! وصلت للمستوى ${level} (عمق البحر ${getLevelSeaDepth(level)}m)`);
   }
 
-  // مشاهدة إعلان حقيقي عبر AdsGram فقط: لا مكافأة بدون إتمام الإعلان الفعلي ولا مؤقت وهمي
   let isAdLoading = false;
 
   async function watchAdForAttempts() {
@@ -469,13 +467,11 @@
 
     try {
       await adsgramController.show();
-      // تم إتمام مشاهدة الإعلان بنجاح من شبكة AdsGram: نمنح +2 محاولات فقط
       adsWatchedToday += 1;
       attempts += ATTEMPTS_PER_AD;
       saveData();
       showAlert(`🎯 اكتمل الإعلان! حصلت على +${ATTEMPTS_PER_AD} محاولات إنزال صنارة`);
     } catch (err) {
-      // في حال إغلاق الإعلان مبكراً أو عدم تفعيل البلوك/عدم توفر إعلان: لا يُمنح أي شيء
       const reason = (err && (err.description || err.message)) ? (err.description || err.message) : "لم يكتمل الإعلان";
       showAlert(`❌ ${reason} — لم تُضف أي محاولات`, true);
     } finally {
@@ -556,11 +552,11 @@
   }
 
   function updateCameraScroll() {
-    const anchorScreenY = canvas.height * 0.48;
+    const anchorScreenY = Math.max(150, canvas.height * 0.45);
     const desiredScroll = Math.max(0, hook.worldY - anchorScreenY);
-    cameraScrollY += (desiredScroll - cameraScrollY) * 0.14;
+    cameraScrollY += (desiredScroll - cameraScrollY) * 0.16;
 
-    const currentDepthMeters = Math.max(0, Math.round((hook.worldY - 120) / PX_PER_METER));
+    const currentDepthMeters = Math.max(0, Math.round((hook.worldY - REST_WORLD_Y) / PX_PER_METER));
     document.getElementById("current-depth-m").innerText = currentDepthMeters;
   }
 
@@ -572,12 +568,12 @@
     }
     ship.x = hook.x - ship.width / 2;
 
-    const restWorldY = 120;
     const maxWorldY = getMaxWorldHookY();
 
     if (hook.state === "idle") {
-      hook.worldY = restWorldY;
-      cameraScrollY += (0 - cameraScrollY) * 0.2;
+      hook.worldY = REST_WORLD_Y;
+      cameraScrollY += (0 - cameraScrollY) * 0.25;
+      if (cameraScrollY < 0.5) cameraScrollY = 0;
       document.getElementById("current-depth-m").innerText = "0";
       items = [];
       bombs = [];
@@ -595,8 +591,8 @@
       updateCameraScroll();
       checkCollisions();
 
-      if (hook.worldY <= restWorldY) {
-        hook.worldY = restWorldY;
+      if (hook.worldY <= REST_WORLD_Y) {
+        hook.worldY = REST_WORLD_Y;
         cameraScrollY = 0;
         document.getElementById("current-depth-m").innerText = "0";
         hook.state = "idle";
@@ -644,7 +640,7 @@
         explosionEffect = { x: b.x, screenY: b.worldY - cameraScrollY, timer: 25 };
         hook.caughtItems = [];
         hook.state = "idle";
-        hook.worldY = 120;
+        hook.worldY = REST_WORLD_Y;
         cameraScrollY = 0;
         items = [];
         bombs = [];
@@ -697,14 +693,15 @@
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     const isFishing = hook.state !== "idle";
-    const depthMeters = Math.max(0, (hook.worldY - 120) / PX_PER_METER);
+    const depthMeters = Math.max(0, (hook.worldY - REST_WORLD_Y) / PX_PER_METER);
     const maxLevelMeters = Math.max(10, getLevelSeaDepth(level));
     const depthRatio = Math.min(1, depthMeters / maxLevelMeters);
 
+    // خلفية البحر المتدرجة من الأفتح إلى الأغمق والمظلم في الأعماق
     const seaGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
     if (!isFishing) {
       seaGrad.addColorStop(0, '#1b5280');
-      seaGrad.addColorStop(0.22, '#123e69');
+      seaGrad.addColorStop(0.24, '#123e69');
       seaGrad.addColorStop(0.65, '#09223d');
       seaGrad.addColorStop(1, '#040e1d');
     } else {
@@ -722,6 +719,7 @@
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
+    // علامات عمق متدرجة تتحرك مع الهبوط
     if (isFishing) {
       ctx.save();
       ctx.font = "10px Arial";
@@ -733,7 +731,7 @@
       const startMeterMarker = Math.max(5, Math.floor(cameraScrollY / (5 * PX_PER_METER)) * 5);
       const endMeterMarker = startMeterMarker + 60;
       for (let m = startMeterMarker; m <= endMeterMarker; m += 5) {
-        const markerScreenY = (120 + m * PX_PER_METER) - cameraScrollY;
+        const markerScreenY = (REST_WORLD_Y + m * PX_PER_METER) - cameraScrollY;
         if (markerScreenY > 40 && markerScreenY < canvas.height - 20) {
           ctx.beginPath();
           ctx.moveTo(15, markerScreenY);
@@ -745,13 +743,11 @@
       ctx.restore();
     }
 
+    // سطح الماء والسفينة
     const waterLineScreenY = (ship.y + ship.height - 2) - cameraScrollY;
     const shipScreenY = ship.y - cameraScrollY;
 
     if (waterLineScreenY > -120) {
-      ctx.fillStyle = isFishing ? '#12395c' : '#1b5280';
-      ctx.fillRect(0, -200 - cameraScrollY, canvas.width, Math.max(0, waterLineScreenY + 200 + cameraScrollY));
-
       ctx.save();
       ctx.strokeStyle = '#48cae4';
       ctx.lineWidth = 2.5;
@@ -775,6 +771,7 @@
       ctx.restore();
     }
 
+    // الأسماك والكنوز المضيئة في الظلام
     items.forEach((item, idx) => {
       if (!item.revealed) return;
       const screenY = item.worldY - cameraScrollY;
@@ -782,6 +779,7 @@
       drawGlowingEmoji(item.type.emoji, item.x, screenY, item.size, item.type.glow, idx);
     });
 
+    // المتفجرات المضيئة
     bombs.forEach((b, idx) => {
       if (!b.revealed) return;
       const screenY = b.worldY - cameraScrollY;
@@ -789,6 +787,7 @@
       drawGlowingEmoji("💣", b.x, screenY, b.size, "#ff4d6d", idx + 5);
     });
 
+    // حبل الصنارة والصنارة
     const pivotScreenX = ship.x + ship.width / 2;
     const pivotScreenY = Math.max(-40, waterLineScreenY);
     const hookScreenY = hook.worldY - cameraScrollY;
