@@ -57,6 +57,32 @@
     .len-badge { border-color: #2ec4b6; }
     .tries-badge { border-color: #ff9f1c; color: #ffd166; }
 
+    .quest-bar {
+      margin-top: 6px;
+      background: rgba(13, 39, 68, 0.9);
+      border: 1px solid rgba(144, 224, 239, 0.35);
+      border-radius: 10px;
+      padding: 5px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .quest-claim-btn {
+      background: #2ec4b6;
+      color: #041f1c;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 10px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .quest-claim-btn:disabled {
+      background: #2b3d52;
+      color: #94a3b8;
+    }
+
     #canvas-wrapper {
       flex: 1;
       position: relative;
@@ -83,17 +109,23 @@
       z-index: 12;
     }
 
-    #sound-toggle {
+    .top-right-btns {
       position: absolute;
       top: 10px;
       right: 10px;
-      background: rgba(3, 12, 24, 0.82);
+      display: flex;
+      gap: 6px;
+      z-index: 15;
+    }
+
+    .icon-btn {
+      background: rgba(3, 12, 24, 0.85);
       border: 1px solid rgba(144, 224, 239, 0.45);
       color: #fff;
       padding: 5px 9px;
       border-radius: 10px;
-      font-size: 12px;
-      z-index: 15;
+      font-size: 11px;
+      font-weight: bold;
     }
 
     #hint-bar {
@@ -101,7 +133,7 @@
       bottom: 6px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(0, 0, 0, 0.68);
+      background: rgba(0, 0, 0, 0.72);
       padding: 4px 12px;
       border-radius: 14px;
       font-size: 11px;
@@ -109,6 +141,46 @@
       pointer-events: none;
       white-space: nowrap;
       z-index: 12;
+    }
+
+    #dex-modal {
+      position: absolute;
+      inset: 12px;
+      background: rgba(6, 20, 38, 0.97);
+      border: 2px solid #00b4d8;
+      border-radius: 16px;
+      padding: 12px;
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      text-align: right;
+      overflow-y: auto;
+    }
+    .dex-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 1px solid rgba(144, 224, 239, 0.25);
+      padding-bottom: 6px;
+    }
+    .dex-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+    }
+    .dex-item {
+      background: rgba(13, 39, 68, 0.85);
+      border: 1px solid rgba(144, 224, 239, 0.25);
+      border-radius: 10px;
+      padding: 8px;
+      font-size: 11px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dex-item.locked {
+      opacity: 0.5;
     }
 
     .controls {
@@ -164,6 +236,17 @@
       font-size: 11px;
       line-height: 1.35;
     }
+    .ad-zone {
+      background: rgba(13, 39, 68, 0.75);
+      border: 1px solid rgba(0, 180, 216, 0.45);
+      border-radius: 12px;
+      padding: 6px;
+    }
+    .ad-caption {
+      font-size: 10px;
+      color: #90e0ef;
+      margin-bottom: 4px;
+    }
     .ad-btn {
       width: 100%;
       background: #00b4d8;
@@ -178,14 +261,14 @@
 
     #catch-alert {
       position: absolute;
-      top: 45%;
+      top: 44%;
       left: 50%;
       transform: translate(-50%, -50%);
       background: rgba(0, 180, 216, 0.96);
       color: #061524;
       padding: 11px 18px;
       border-radius: 16px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: bold;
       pointer-events: none;
       display: none;
@@ -211,14 +294,30 @@
       <div class="stat-badge len-badge">🎣 الصنارة: <span id="line-len">50m</span></div>
       <div class="stat-badge">📺 إعلانات اليوم: <span id="ads-left">10</span>/10</div>
     </div>
+
+    <div class="quest-bar">
+      <span id="quest-text">🎯 مهمة الغطس: اصطد 6 كنوز (<span id="quest-progress">0</span>/6)</span>
+      <button class="quest-claim-btn" id="quest-claim-btn" onclick="claimQuestReward()" disabled>استلام +8 توكن</button>
+    </div>
   </header>
 
   <div id="canvas-wrapper">
     <canvas id="gameCanvas"></canvas>
     <div id="depth-indicator">📏 العمق: <span id="current-depth-m">0</span>m</div>
-    <button id="sound-toggle" onclick="toggleSound()" title="تشغيل/كتم الصوت">🔊</button>
+    <div class="top-right-btns">
+      <button class="icon-btn" onclick="toggleDexModal()">📜 الكنوز</button>
+      <button class="icon-btn" id="sound-toggle" onclick="toggleSound()" title="تشغيل/كتم الصوت">🔊</button>
+    </div>
     <div id="catch-alert"></div>
     <div id="hint-bar">🚢 لديك 5 محاولات مجانية يومياً — اضغط "أنزل الصنارة" للغوص</div>
+
+    <div id="dex-modal">
+      <div class="dex-header">
+        <strong>📜 سجل الكنوز المكتشفة (<span id="dex-count">0</span>/9)</strong>
+        <button class="icon-btn" onclick="toggleDexModal()">✕ إغلاق</button>
+      </div>
+      <div class="dex-grid" id="dex-list"></div>
+    </div>
   </div>
 
   <div class="controls">
@@ -228,7 +327,12 @@
       <button class="shop-btn" id="lenBtn" onclick="buyLineLength()">+3m طول صنارة<br>(10 توكن)</button>
       <button class="lvl-btn" id="lvlBtn" onclick="upgradeLevel()">⬆️ رفع المستوى<br>(70 توكن)</button>
     </div>
-    <button class="ad-btn" id="adBtn" onclick="watchAdForAttempts()">📺 إعلان (+2 محاولات | متبقي <span id="ad-count-btn">10</span>/10 اليوم)</button>
+
+    <!-- موضع الإعلان داخل لوحة التحكم للحصول على محاولات إضافية -->
+    <div class="ad-zone" id="adsgram-reward-slot">
+      <div class="ad-caption">مكافأة إعلان داخل اللعبة: +2 محاولة إنزال صنارة</div>
+      <button class="ad-btn" id="adBtn" onclick="watchAdForAttempts()">📺 شاهد إعلان (+2 محاولات | متبقي <span id="ad-count-btn">10</span>/10 اليوم)</button>
+    </div>
   </div>
 </div>
 
@@ -237,7 +341,6 @@
   tg.ready();
   tg.expand();
 
-  // نظام المؤثرات الصوتية عبر Web Audio API بدون الحاجة لملفات خارجية
   let soundEnabled = localStorage.getItem("dd_sound") !== "false";
   let audioCtx = null;
 
@@ -264,7 +367,6 @@
     }
   }
 
-  // 1. صوت صيد كنز أو سمكة
   function playCatchSound() {
     const ctxAudio = getAudioContext();
     if (!ctxAudio) return;
@@ -288,7 +390,6 @@
     osc.stop(now + 0.17);
   }
 
-  // 2. صوت تفجير عند لمس المتفجرات
   function playExplosionSound() {
     const ctxAudio = getAudioContext();
     if (!ctxAudio) return;
@@ -325,7 +426,6 @@
     noise.stop(now + duration);
   }
 
-  // 3. صوت كسب التوكن عند إتمام الاصطياد
   function playTokenGainSound() {
     const ctxAudio = getAudioContext();
     if (!ctxAudio) return;
@@ -352,7 +452,6 @@
     });
   }
 
-  // 4. صوت صرف التوكن عند الشراء أو الترقية
   function playTokenSpendSound() {
     const ctxAudio = getAudioContext();
     if (!ctxAudio) return;
@@ -386,6 +485,8 @@
   const MAX_DAILY_ADS = 10;
   const FREE_DAILY_ATTEMPTS = 5;
   const ATTEMPTS_PER_AD = 2;
+  const QUEST_TARGET = 6;
+  const QUEST_REWARD = 8;
 
   function getTodayKey() {
     const now = new Date();
@@ -398,6 +499,9 @@
   let lineLengthMeters = Number(localStorage.getItem("dd_len") || 50);
   let capCost = Number(localStorage.getItem("dd_cap_cost") || 10);
   let lenCost = Number(localStorage.getItem("dd_len_cost") || 10);
+  let questProgress = Number(localStorage.getItem("dd_quest_prog") || 0);
+  let questClaimed = localStorage.getItem("dd_quest_claimed") === "true";
+  let discoveredEmojis = JSON.parse(localStorage.getItem("dd_dex") || "[]");
 
   let savedDay = localStorage.getItem("dd_day");
   let attempts = Number(localStorage.getItem("dd_attempts") ?? FREE_DAILY_ATTEMPTS);
@@ -407,9 +511,13 @@
     savedDay = getTodayKey();
     attempts = Math.max(attempts, FREE_DAILY_ATTEMPTS);
     adsWatchedToday = 0;
+    questProgress = 0;
+    questClaimed = false;
     localStorage.setItem("dd_day", savedDay);
     localStorage.setItem("dd_attempts", attempts);
     localStorage.setItem("dd_ads_today", adsWatchedToday);
+    localStorage.setItem("dd_quest_prog", questProgress);
+    localStorage.setItem("dd_quest_claimed", "false");
   }
 
   const canvas = document.getElementById('gameCanvas');
@@ -480,11 +588,63 @@
 
   let items = [];
   let bombs = [];
+  let jellies = [];
+  let bubbles = [];
   let explosionEffect = null;
+
+  function initBubbles() {
+    bubbles = Array.from({ length: 14 }, () => ({
+      x: 20 + Math.random() * Math.max(40, canvas.width - 40),
+      y: Math.random() * canvas.height,
+      r: 2 + Math.random() * 3.5,
+      speedY: 0.4 + Math.random() * 0.9,
+      drift: Math.random() * Math.PI * 2
+    }));
+  }
+  initBubbles();
+
+  function toggleDexModal() {
+    const modal = document.getElementById("dex-modal");
+    const willOpen = modal.style.display !== "flex";
+    modal.style.display = willOpen ? "flex" : "none";
+    if (willOpen) renderDexList();
+  }
+
+  function renderDexList() {
+    const listEl = document.getElementById("dex-list");
+    const countEl = document.getElementById("dex-count");
+    countEl.innerText = discoveredEmojis.length;
+    listEl.innerHTML = treasureCatalog.map(item => {
+      const unlocked = discoveredEmojis.includes(item.emoji);
+      return `
+        <div class="dex-item ${unlocked ? "" : "locked"}">
+          <span>${item.emoji} ${unlocked ? item.name : "مجهول"}</span>
+          <strong>${unlocked ? `+${item.value}` : `م${item.minLvl}`}</strong>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function markDiscovered(emoji) {
+    if (!discoveredEmojis.includes(emoji)) {
+      discoveredEmojis.push(emoji);
+      localStorage.setItem("dd_dex", JSON.stringify(discoveredEmojis));
+    }
+  }
+
+  function claimQuestReward() {
+    if (questClaimed || questProgress < QUEST_TARGET) return;
+    questClaimed = true;
+    tokens += QUEST_REWARD;
+    playTokenGainSound();
+    saveData();
+    showAlert(`🏆 تم استلام مكافأة المهمة (+${QUEST_REWARD} توكن)!`);
+  }
 
   function generateDepthObjects() {
     items = [];
     bombs = [];
+    jellies = [];
 
     const available = treasureCatalog.filter(t => level >= t.minLvl);
     const totalToSpawn = Math.max(catchCapacity + 6, 12 + Math.min(level * 2, 16));
@@ -504,19 +664,32 @@
         worldY: objWorldY,
         type: chosen,
         size: 25,
-        speedX: (Math.random() - 0.5) * 0.5,
+        speedX: (Math.random() - 0.5) * 0.55,
         revealed: false
       });
     }
 
-    if (Math.random() < 0.45) {
-      const bombCount = (level >= 6 && Math.random() < 0.3) ? 2 : 1;
+    if (Math.random() < 0.5) {
+      const bombCount = (level >= 6 && Math.random() < 0.35) ? 2 : 1;
       for (let b = 0; b < bombCount; b++) {
         bombs.push({
           x: 40 + Math.random() * Math.max(40, canvas.width - 80),
           worldY: minWorldY + 40 + Math.random() * Math.max(60, spanY - 50),
           size: 23,
           speedX: (Math.random() - 0.5) * 0.45,
+          revealed: false
+        });
+      }
+    }
+
+    if (level >= 2 && Math.random() < 0.55) {
+      const jellyCount = level >= 5 ? 2 : 1;
+      for (let j = 0; j < jellyCount; j++) {
+        jellies.push({
+          x: 36 + Math.random() * Math.max(40, canvas.width - 72),
+          worldY: minWorldY + 55 + Math.random() * Math.max(60, spanY - 60),
+          size: 22,
+          phase: Math.random() * Math.PI * 2,
           revealed: false
         });
       }
@@ -562,7 +735,7 @@
     hook.caughtItems = [];
     document.getElementById("shootBtn").disabled = true;
     document.getElementById("shootBtn").innerText = "🎮 الصنارة تهبط في الأعماق — وجّه بإصبعك...";
-    document.getElementById("hint-bar").innerText = "📜 تمرير تدريجي للأعماق — الأسماك والكنوز تضيء في طريق الصنارة";
+    document.getElementById("hint-bar").innerText = "📜 تمرير تدريجي للأعماق — تفادَ الألغام والقناديل واجمع الكنوز";
   }
 
   function buyCatchCapacity() {
@@ -650,7 +823,7 @@
     else box.classList.remove("danger-alert");
     box.style.display = "block";
     clearTimeout(box.timer);
-    box.timer = setTimeout(() => { box.style.display = "none"; }, 2500);
+    box.timer = setTimeout(() => { box.style.display = "none"; }, 2600);
   }
 
   function saveData() {
@@ -663,6 +836,8 @@
     localStorage.setItem("dd_len", lineLengthMeters);
     localStorage.setItem("dd_cap_cost", capCost);
     localStorage.setItem("dd_len_cost", lenCost);
+    localStorage.setItem("dd_quest_prog", questProgress);
+    localStorage.setItem("dd_quest_claimed", String(questClaimed));
     updateUI();
   }
 
@@ -680,6 +855,20 @@
     document.getElementById("capBtn").innerHTML = `+1 كنز سعة<br>(${capCost} توكن)`;
     document.getElementById("lenBtn").innerHTML = `+3m طول صنارة<br>(${lenCost} توكن)`;
     document.getElementById("lvlBtn").innerHTML = `⬆️ رفع المستوى<br>(${getLevelUpCost(level)} توكن)`;
+
+    const progShown = Math.min(QUEST_TARGET, questProgress);
+    document.getElementById("quest-progress").innerText = progShown;
+    const claimBtn = document.getElementById("quest-claim-btn");
+    if (questClaimed) {
+      claimBtn.disabled = true;
+      claimBtn.innerText = "✓ تم الاستلام";
+    } else if (questProgress >= QUEST_TARGET) {
+      claimBtn.disabled = false;
+      claimBtn.innerText = `استلام +${QUEST_REWARD} توكن`;
+    } else {
+      claimBtn.disabled = true;
+      claimBtn.innerText = `هدف ${QUEST_TARGET} كنوز`;
+    }
 
     const adBtn = document.getElementById("adBtn");
     if (!isAdLoading) {
@@ -713,6 +902,11 @@
         b.revealed = true;
       }
     });
+    jellies.forEach(j => {
+      if (!j.revealed && currentWorldY >= j.worldY - 42) {
+        j.revealed = true;
+      }
+    });
   }
 
   function updateCameraScroll() {
@@ -732,6 +926,15 @@
     }
     ship.x = hook.x - ship.width / 2;
 
+    bubbles.forEach(bub => {
+      bub.y -= bub.speedY;
+      bub.x += Math.sin(Date.now() * 0.002 + bub.drift) * 0.35;
+      if (bub.y < -10) {
+        bub.y = canvas.height + 10;
+        bub.x = 20 + Math.random() * Math.max(40, canvas.width - 40);
+      }
+    });
+
     const maxWorldY = getMaxWorldHookY();
 
     if (hook.state === "idle") {
@@ -741,6 +944,7 @@
       document.getElementById("current-depth-m").innerText = "0";
       items = [];
       bombs = [];
+      jellies = [];
     } else if (hook.state === "down") {
       hook.worldY += hook.downSpeed;
       updateCameraScroll();
@@ -764,8 +968,12 @@
 
         if (hook.caughtItems.length > 0) {
           let earned = 0;
-          hook.caughtItems.forEach(c => earned += c.type.value);
+          hook.caughtItems.forEach(c => {
+            earned += c.type.value;
+            markDiscovered(c.type.emoji);
+          });
           tokens += earned;
+          questProgress += hook.caughtItems.length;
           playTokenGainSound();
           saveData();
           showAlert(`✅ اصطدت ${hook.caughtItems.length} كنز (+${earned} توكن)`);
@@ -773,6 +981,7 @@
         }
         items = [];
         bombs = [];
+        jellies = [];
       }
     }
 
@@ -787,6 +996,14 @@
       if (b.revealed) {
         b.x += b.speedX;
         if (b.x < 30 || b.x > canvas.width - 30) b.speedX *= -1;
+      }
+    });
+
+    jellies.forEach(j => {
+      if (j.revealed) {
+        j.phase += 0.04;
+        j.x += Math.cos(j.phase) * 0.55;
+        j.x = Math.max(28, Math.min(canvas.width - 28, j.x));
       }
     });
 
@@ -810,8 +1027,24 @@
         cameraScrollY = 0;
         items = [];
         bombs = [];
+        jellies = [];
         resetRoundUI();
-        showAlert("💥 انفجار! ضاعت كنوز هذه الجولة!", true);
+        showAlert("💥 انفجار لغم! ضاعت كنوز هذه الجولة!", true);
+        return;
+      }
+    }
+
+    for (let j = 0; j < jellies.length; j++) {
+      const jelly = jellies[j];
+      if (!jelly.revealed) continue;
+      const dist = Math.hypot(hook.x - jelly.x, hook.worldY - jelly.worldY);
+      if (dist < 21) {
+        playExplosionSound();
+        const lostCount = hook.caughtItems.length;
+        hook.caughtItems = [];
+        hook.state = "up";
+        jellies.splice(j, 1);
+        showAlert(lostCount > 0 ? `🪼 لسعة قنديل! أسقطت ${lostCount} كنز — الصنارة تصعد` : "🪼 لسعة قنديل! الصنارة تصعد", true);
         return;
       }
     }
@@ -878,6 +1111,16 @@
     }
     ctx.fillStyle = seaGrad;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(144, 224, 239, 0.25)";
+    ctx.lineWidth = 1;
+    bubbles.forEach(bub => {
+      ctx.beginPath();
+      ctx.arc(bub.x, bub.y, bub.r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.restore();
 
     if (isFishing) {
       const darknessAlpha = Math.min(0.55, 0.08 + depthRatio * 0.45);
@@ -947,6 +1190,13 @@
       const screenY = b.worldY - cameraScrollY;
       if (screenY < -30 || screenY > canvas.height + 30) return;
       drawGlowingEmoji("💣", b.x, screenY, b.size, "#ff4d6d", idx + 5);
+    });
+
+    jellies.forEach((jelly, idx) => {
+      if (!jelly.revealed) return;
+      const screenY = jelly.worldY - cameraScrollY + Math.sin(jelly.phase) * 5;
+      if (screenY < -30 || screenY > canvas.height + 30) return;
+      drawGlowingEmoji("🪼", jelly.x, screenY, jelly.size, "#c77dff", idx + 9);
     });
 
     const pivotScreenX = ship.x + ship.width / 2;
