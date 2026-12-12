@@ -67,6 +67,21 @@
       height: 100%;
     }
 
+    #depth-indicator {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      background: rgba(3, 12, 24, 0.78);
+      border: 1px solid rgba(144, 224, 239, 0.45);
+      color: #90e0ef;
+      padding: 4px 10px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: bold;
+      pointer-events: none;
+      z-index: 12;
+    }
+
     #hint-bar {
       position: absolute;
       bottom: 6px;
@@ -79,6 +94,7 @@
       color: #90e0ef;
       pointer-events: none;
       white-space: nowrap;
+      z-index: 12;
     }
 
     .controls {
@@ -220,6 +236,7 @@
 
   <div id="canvas-wrapper">
     <canvas id="gameCanvas"></canvas>
+    <div id="depth-indicator">📏 العمق: <span id="current-depth-m">0</span>m</div>
     <div id="catch-alert"></div>
     <div id="hint-bar">🚢 السفينة على سطح الماء — اضغط "أنزل الصنارة" للغوص في الأعماق</div>
   </div>
@@ -228,7 +245,7 @@
     <button class="shoot-btn" id="shootBtn" onclick="launchHook()">⚓ أنزل الصنارة</button>
     <div class="btn-row">
       <button class="shop-btn" id="capBtn" onclick="buyCatchCapacity()">+1 كنز سعة<br>(10 توكن)</button>
-      <button class="shop-btn" id="lenBtn" onclick="buyLineLength()">+1m طول صنارة<br>(10 توكن)</button>
+      <button class="shop-btn" id="lenBtn" onclick="buyLineLength()">+3m طول صنارة<br>(10 توكن)</button>
       <button class="lvl-btn" id="lvlBtn" onclick="upgradeLevel()">⬆️ رفع المستوى<br>(70 توكن)</button>
     </div>
     <button class="ad-btn" id="adBtn" onclick="startRewardedAd()">📺 إعلان (+5 توكن | متبقي <span id="ad-count">10</span>)</button>
@@ -290,15 +307,16 @@
     return 50 + (lvl - 1) * 25;
   }
 
-  function getMaxHookReachPx() {
-    const startY = ship.y + ship.height + 14;
-    const availableHeight = canvas.height - startY - 35;
-    const seaDepth = getLevelSeaDepth(level);
-    const ratio = Math.min(1, lineLengthMeters / seaDepth);
-    return startY + Math.max(70, availableHeight * ratio);
+  // تحويل الأمتار إلى مسافة عالمية تهبط فيها الصنارة وتتمرّر الشاشة للأسفل مثل قراءة نص طويل
+  const PX_PER_METER = 14;
+
+  function getMaxWorldHookY() {
+    const startWorldY = 120;
+    const effectiveMeters = Math.min(lineLengthMeters, getLevelSeaDepth(level));
+    return startWorldY + effectiveMeters * PX_PER_METER;
   }
 
-  // سفينة بحجم أكبر فوق سطح الماء
+  // السفينة فوق سطح الماء
   const ship = {
     x: canvas.width / 2 - 48,
     y: 56,
@@ -307,15 +325,18 @@
     direction: 1
   };
 
+  // إحداثيات الصنارة في عالم الأعماق + إزاحة تمرير الشاشة (cameraScrollY)
   const hook = {
     x: canvas.width / 2,
-    y: 112,
+    worldY: 120,
     targetX: canvas.width / 2,
     state: "idle", // idle, down, up
-    downSpeed: 2.0,
-    upSpeed: 2.3,
+    downSpeed: 2.2,
+    upSpeed: 2.6,
     caughtItems: []
   };
+
+  let cameraScrollY = 0;
 
   const treasureCatalog = [
     { name: "سمكة صغيرة", emoji: "🐟", value: 2, minLvl: 1, rarity: "common", glow: "#48cae4" },
@@ -341,21 +362,21 @@
     bombs = [];
 
     const available = treasureCatalog.filter(t => level >= t.minLvl);
-    const totalToSpawn = Math.max(catchCapacity + 4, 9 + Math.min(level, 8));
-    const minDepthY = ship.y + ship.height + 50;
-    const maxDepthY = Math.max(minDepthY + 80, getMaxHookReachPx() - 12);
-    const depthSpan = maxDepthY - minDepthY;
+    const totalToSpawn = Math.max(catchCapacity + 6, 12 + Math.min(level * 2, 16));
+    const minWorldY = 175;
+    const maxWorldY = Math.max(minWorldY + 140, getMaxWorldHookY() - 25);
+    const spanY = maxWorldY - minWorldY;
 
     for (let i = 0; i < totalToSpawn; i++) {
       const chosen = available[Math.floor(Math.random() * available.length)];
-      const bandIndex = i % 5;
-      const bandStart = minDepthY + (depthSpan / 5) * bandIndex;
-      const bandHeight = depthSpan / 5;
-      const itemY = bandStart + Math.random() * Math.max(12, bandHeight - 8);
+      const bandIndex = i % 6;
+      const bandStart = minWorldY + (spanY / 6) * bandIndex;
+      const bandHeight = spanY / 6;
+      const objWorldY = bandStart + Math.random() * Math.max(15, bandHeight - 10);
 
       items.push({
         x: 34 + Math.random() * (canvas.width - 68),
-        y: itemY,
+        worldY: objWorldY,
         type: chosen,
         size: 25,
         speedX: (Math.random() - 0.5) * 0.5,
@@ -368,7 +389,7 @@
       for (let b = 0; b < bombCount; b++) {
         bombs.push({
           x: 40 + Math.random() * (canvas.width - 80),
-          y: minDepthY + 25 + Math.random() * Math.max(40, depthSpan - 35),
+          worldY: minWorldY + 40 + Math.random() * Math.max(60, spanY - 50),
           size: 23,
           speedX: (Math.random() - 0.5) * 0.45,
           revealed: false
@@ -400,10 +421,12 @@
     if (hook.state === "idle") {
       generateDepthObjects();
       hook.state = "down";
+      hook.worldY = 120;
+      cameraScrollY = 0;
       hook.caughtItems = [];
       document.getElementById("shootBtn").disabled = true;
-      document.getElementById("shootBtn").innerText = "🎮 الصنارة في الأعماق — وجّه بإصبعك...";
-      document.getElementById("hint-bar").innerText = "🔦 الأعماق تزداد ظلمة والأسماك تضيء في طريق الصنارة";
+      document.getElementById("shootBtn").innerText = "🎮 الصنارة تهبط في الأعماق — وجّه بإصبعك...";
+      document.getElementById("hint-bar").innerText = "📜 تمرير تدريجي للأعماق — الأسماك والكنوز تضيء في طريق الصنارة";
     }
   }
 
@@ -419,16 +442,17 @@
     showAlert(`🧺 السعة صارت ${catchCapacity} كنوز! السعر القادم: ${capCost}`);
   }
 
+  // زيادة طول الصنارة بـ +3 متر في كل ترقية
   function buyLineLength() {
     if (tokens < lenCost) {
       showAlert(`تحتاج ${lenCost} توكن لزيادة طول الصنارة!`, true);
       return;
     }
     tokens -= lenCost;
-    lineLengthMeters += 1;
+    lineLengthMeters += 3;
     lenCost += getRandomIncreaseAbove6();
     saveData();
-    showAlert(`🎣 الطول صار ${lineLengthMeters}m! السعر القادم: ${lenCost}`);
+    showAlert(`🎣 زاد طول الصنارة +3m ليصبح ${lineLengthMeters}m! السعر القادم: ${lenCost}`);
   }
 
   function upgradeLevel() {
@@ -542,7 +566,7 @@
     document.getElementById("line-len").innerText = `${lineLengthMeters}m`;
     document.getElementById("ad-count").innerText = 10 - adsCount;
     document.getElementById("capBtn").innerHTML = `+1 كنز سعة<br>(${capCost} توكن)`;
-    document.getElementById("lenBtn").innerHTML = `+1m طول صنارة<br>(${lenCost} توكن)`;
+    document.getElementById("lenBtn").innerHTML = `+3m طول صنارة<br>(${lenCost} توكن)`;
     document.getElementById("lvlBtn").innerHTML = `⬆️ رفع المستوى<br>(${getLevelUpCost(level)} توكن)`;
   }
 
@@ -553,17 +577,27 @@
     document.getElementById("hint-bar").innerText = "🚢 السفينة على سطح الماء — اضغط \"أنزل الصنارة\" للغوص في الأعماق";
   }
 
-  function revealObjectsAtDepth(currentY) {
+  function revealObjectsAtDepth(currentWorldY) {
     items.forEach(item => {
-      if (!item.revealed && currentY >= item.y - 38) {
+      if (!item.revealed && currentWorldY >= item.worldY - 42) {
         item.revealed = true;
       }
     });
     bombs.forEach(b => {
-      if (!b.revealed && currentY >= b.y - 38) {
+      if (!b.revealed && currentWorldY >= b.worldY - 42) {
         b.revealed = true;
       }
     });
+  }
+
+  function updateCameraScroll() {
+    // إبقاء الصنارة في منتصف الشاشة تقريباً أثناء الهبوط والصعود مثل التمرير في صفحة طويلة
+    const anchorScreenY = canvas.height * 0.48;
+    const desiredScroll = Math.max(0, hook.worldY - anchorScreenY);
+    cameraScrollY += (desiredScroll - cameraScrollY) * 0.14;
+
+    const currentDepthMeters = Math.max(0, Math.round((hook.worldY - 120) / PX_PER_METER));
+    document.getElementById("current-depth-m").innerText = currentDepthMeters;
   }
 
   function update() {
@@ -574,27 +608,33 @@
     }
     ship.x = hook.x - ship.width / 2;
 
-    const restY = ship.y + ship.height + 14;
-    const maxReachY = getMaxHookReachPx();
+    const restWorldY = 120;
+    const maxWorldY = getMaxWorldHookY();
 
     if (hook.state === "idle") {
-      hook.y = restY;
+      hook.worldY = restWorldY;
+      cameraScrollY += (0 - cameraScrollY) * 0.2;
+      document.getElementById("current-depth-m").innerText = "0";
       items = [];
       bombs = [];
     } else if (hook.state === "down") {
-      hook.y += hook.downSpeed;
-      revealObjectsAtDepth(hook.y);
+      hook.worldY += hook.downSpeed;
+      updateCameraScroll();
+      revealObjectsAtDepth(hook.worldY);
       checkCollisions();
 
-      if (hook.y >= maxReachY || hook.caughtItems.length >= catchCapacity) {
+      if (hook.worldY >= maxWorldY || hook.caughtItems.length >= catchCapacity) {
         hook.state = "up";
       }
     } else if (hook.state === "up") {
-      hook.y -= hook.upSpeed;
+      hook.worldY -= hook.upSpeed;
+      updateCameraScroll();
       checkCollisions();
 
-      if (hook.y <= restY) {
-        hook.y = restY;
+      if (hook.worldY <= restWorldY) {
+        hook.worldY = restWorldY;
+        cameraScrollY = 0;
+        document.getElementById("current-depth-m").innerText = "0";
         hook.state = "idle";
         resetRoundUI();
 
@@ -635,12 +675,13 @@
     for (let i = 0; i < bombs.length; i++) {
       const b = bombs[i];
       if (!b.revealed) continue;
-      const dist = Math.hypot(hook.x - b.x, hook.y - b.y);
+      const dist = Math.hypot(hook.x - b.x, hook.worldY - b.worldY);
       if (dist < 22) {
-        explosionEffect = { x: b.x, y: b.y, timer: 25 };
+        explosionEffect = { x: b.x, screenY: b.worldY - cameraScrollY, timer: 25 };
         hook.caughtItems = [];
         hook.state = "idle";
-        hook.y = ship.y + ship.height + 14;
+        hook.worldY = 120;
+        cameraScrollY = 0;
         items = [];
         bombs = [];
         resetRoundUI();
@@ -653,7 +694,7 @@
       for (let i = items.length - 1; i >= 0; i--) {
         const item = items[i];
         if (!item.revealed) continue;
-        const dist = Math.hypot(hook.x - item.x, hook.y - item.y);
+        const dist = Math.hypot(hook.x - item.x, hook.worldY - item.worldY);
         if (dist < 25) {
           hook.caughtItems.push(item);
           items.splice(i, 1);
@@ -667,17 +708,16 @@
     }
   }
 
-  function drawGlowingEmoji(emoji, x, y, size, glowColor, pulseOffset = 0) {
+  function drawGlowingEmoji(emoji, x, screenY, size, glowColor, pulseOffset = 0) {
     ctx.save();
     const pulse = 0.8 + Math.sin(Date.now() * 0.006 + pulseOffset) * 0.2;
 
-    // هالة ضوئية ناعمة حول السمكة أو الكنز ليبرز في الظلام
-    const radGrad = ctx.createRadialGradient(x, y, 2, x, y, size * 1.15);
+    const radGrad = ctx.createRadialGradient(x, screenY, 2, x, screenY, size * 1.15);
     radGrad.addColorStop(0, glowColor + "66");
     radGrad.addColorStop(1, "rgba(0,0,0,0)");
     ctx.fillStyle = radGrad;
     ctx.beginPath();
-    ctx.arc(x, y, size * 1.15, 0, Math.PI * 2);
+    ctx.arc(x, screenY, size * 1.15, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.shadowColor = glowColor;
@@ -685,133 +725,152 @@
     ctx.font = `${size}px Arial`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(emoji, x, y);
+    ctx.fillText(emoji, x, screenY);
     ctx.restore();
   }
 
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const waterLineY = ship.y + ship.height - 2;
     const isFishing = hook.state !== "idle";
+    const depthMeters = Math.max(0, (hook.worldY - 120) / PX_PER_METER);
+    const maxLevelMeters = Math.max(10, getLevelSeaDepth(level));
+    const depthRatio = Math.min(1, depthMeters / maxLevelMeters);
 
-    // السماء فوق سطح البحر
-    ctx.fillStyle = isFishing ? '#12395c' : '#1b5280';
-    ctx.fillRect(0, 0, canvas.width, waterLineY);
-
-    // تدرج البحر من الأفتح عند السطح إلى الأغمق والمظلم في الأعماق
-    // وعند إنزال الصنارة تزيد الظلمة تدريجياً في الأعماق لإبراز توهج الأسماك والكنوز
-    const seaGrad = ctx.createLinearGradient(0, waterLineY, 0, canvas.height);
-    if (isFishing) {
-      seaGrad.addColorStop(0, '#0e365c');
-      seaGrad.addColorStop(0.28, '#081f38');
-      seaGrad.addColorStop(0.65, '#040e1d');
-      seaGrad.addColorStop(1, '#01040a');
+    // تدرج لون الأعماق وإضاءتها من الأفتح عند السطح إلى الأغمق والمظلم مع التعمق
+    const seaGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    if (!isFishing) {
+      seaGrad.addColorStop(0, '#1b5280');
+      seaGrad.addColorStop(0.22, '#123e69');
+      seaGrad.addColorStop(0.65, '#09223d');
+      seaGrad.addColorStop(1, '#040e1d');
     } else {
-      seaGrad.addColorStop(0, '#123e69');
-      seaGrad.addColorStop(0.35, '#0a2644');
-      seaGrad.addColorStop(0.75, '#051426');
-      seaGrad.addColorStop(1, '#020813');
+      seaGrad.addColorStop(0, depthRatio < 0.25 ? '#123b61' : '#081e36');
+      seaGrad.addColorStop(0.45, '#061629');
+      seaGrad.addColorStop(0.85, '#030b16');
+      seaGrad.addColorStop(1, '#01040a');
     }
     ctx.fillStyle = seaGrad;
-    ctx.fillRect(0, waterLineY, canvas.width, canvas.height - waterLineY);
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // طبقة ظلمة إضافية خفيفة تزداد كلما نزلت الصنارة أعمق
+    // طبقة ظلمة تدريجية تزيد كلما نزلت الصنارة أعمق
     if (isFishing) {
-      const depthProgress = Math.max(0, Math.min(1, (hook.y - waterLineY) / Math.max(100, canvas.height - waterLineY)));
-      const darknessAlpha = 0.12 + depthProgress * 0.34;
-      ctx.fillStyle = `rgba(1, 5, 12, ${darknessAlpha.toFixed(3)})`;
-      ctx.fillRect(0, waterLineY, canvas.width, canvas.height - waterLineY);
+      const darknessAlpha = Math.min(0.55, 0.08 + depthRatio * 0.45);
+      ctx.fillStyle = `rgba(1, 4, 10, ${darknessAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
     }
 
-    // موجة سطح الماء
-    ctx.save();
-    ctx.strokeStyle = '#48cae4';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    for (let x = 0; x <= canvas.width; x += 12) {
-      const waveY = waterLineY + Math.sin(x * 0.05 + Date.now() * 0.004) * 2.5;
-      if (x === 0) ctx.moveTo(x, waveY);
-      else ctx.lineTo(x, waveY);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // رسم خط مدى الصنارة فقط أثناء النزول أو الصعود
+    // خطوط أعماق متدرجة تتحرك مع الهبوط مثل قراءة صفحة عميقة
     if (isFishing) {
-      const maxReachY = getMaxHookReachPx();
       ctx.save();
-      ctx.setLineDash([5, 5]);
-      ctx.strokeStyle = "rgba(144, 224, 239, 0.28)";
-      ctx.beginPath();
-      ctx.moveTo(10, maxReachY);
-      ctx.lineTo(canvas.width - 10, maxReachY);
-      ctx.stroke();
+      ctx.font = "10px Arial";
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(144, 224, 239, 0.28)";
+      ctx.strokeStyle = "rgba(144, 224, 239, 0.12)";
+      ctx.setLineDash([4, 6]);
+
+      const startMeterMarker = Math.max(5, Math.floor(cameraScrollY / (5 * PX_PER_METER)) * 5);
+      const endMeterMarker = startMeterMarker + 60;
+      for (let m = startMeterMarker; m <= endMeterMarker; m += 5) {
+        const markerScreenY = (120 + m * PX_PER_METER) - cameraScrollY;
+        if (markerScreenY > 40 && markerScreenY < canvas.height - 20) {
+          ctx.beginPath();
+          ctx.moveTo(15, markerScreenY);
+          ctx.lineTo(canvas.width - 15, markerScreenY);
+          ctx.stroke();
+          ctx.fillText(`${m}m`, canvas.width - 18, markerScreenY - 4);
+        }
+      }
       ctx.restore();
     }
 
-    // رسم السمك والكنوز المضيئة في الظلام بعد كشفها مع العمق
+    // سطح الماء والسفينة (تتحرك للأعلى مع التمرير التدريجي عند التعمق)
+    const waterLineScreenY = (ship.y + ship.height - 2) - cameraScrollY;
+    const shipScreenY = ship.y - cameraScrollY;
+
+    if (waterLineScreenY > -120) {
+      ctx.fillStyle = isFishing ? '#12395c' : '#1b5280';
+      ctx.fillRect(0, -200 - cameraScrollY, canvas.width, Math.max(0, waterLineScreenY + 200 + cameraScrollY));
+
+      ctx.save();
+      ctx.strokeStyle = '#48cae4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let x = 0; x <= canvas.width; x += 12) {
+        const waveY = waterLineScreenY + Math.sin(x * 0.05 + Date.now() * 0.004) * 2.5;
+        if (x === 0) ctx.moveTo(x, waveY);
+        else ctx.lineTo(x, waveY);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      const bobOffset = Math.sin(Date.now() * 0.003) * 2.5;
+      ctx.translate(ship.x + ship.width / 2, shipScreenY + ship.height / 2 + bobOffset);
+      if (ship.direction === -1) ctx.scale(-1, 1);
+      ctx.font = "54px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🚢", 0, 0);
+      ctx.restore();
+    }
+
+    // رسم السمك والكنوز المضيئة في الظلام حسب موقعها مع التمرير
     items.forEach((item, idx) => {
       if (!item.revealed) return;
-      drawGlowingEmoji(item.type.emoji, item.x, item.y, item.size, item.type.glow, idx);
+      const screenY = item.worldY - cameraScrollY;
+      if (screenY < -30 || screenY > canvas.height + 30) return;
+      drawGlowingEmoji(item.type.emoji, item.x, screenY, item.size, item.type.glow, idx);
     });
 
-    // رسم المتفجرات المضيئة بتحذير أحمر خفيف عند كشفها
+    // رسم المتفجرات المضيئة عند كشفها
     bombs.forEach((b, idx) => {
       if (!b.revealed) return;
-      drawGlowingEmoji("💣", b.x, b.y, b.size, "#ff4d6d", idx + 5);
+      const screenY = b.worldY - cameraScrollY;
+      if (screenY < -30 || screenY > canvas.height + 30) return;
+      drawGlowingEmoji("💣", b.x, screenY, b.size, "#ff4d6d", idx + 5);
     });
 
-    // رسم حبل الصنارة
-    const pivotX = ship.x + ship.width / 2;
-    const pivotY = ship.y + ship.height - 2;
+    // رسم حبل الصنارة والصنارة في موقعها الحالي على الشاشة
+    const pivotScreenX = ship.x + ship.width / 2;
+    const pivotScreenY = Math.max(-40, waterLineScreenY);
+    const hookScreenY = hook.worldY - cameraScrollY;
+
     ctx.save();
     ctx.strokeStyle = '#caf0f8';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    ctx.moveTo(pivotX, pivotY);
-    ctx.lineTo(hook.x, hook.y);
+    ctx.moveTo(pivotScreenX, pivotScreenY);
+    ctx.lineTo(hook.x, hookScreenY);
     ctx.stroke();
 
-    // إنارة خفيفة حول الصنارة أثناء الغوص
     if (isFishing) {
-      const hookLight = ctx.createRadialGradient(hook.x, hook.y, 4, hook.x, hook.y, 55);
-      hookLight.addColorStop(0, "rgba(144, 224, 239, 0.25)");
+      const hookLight = ctx.createRadialGradient(hook.x, hookScreenY, 4, hook.x, hookScreenY, 62);
+      hookLight.addColorStop(0, "rgba(144, 224, 239, 0.28)");
       hookLight.addColorStop(1, "rgba(144, 224, 239, 0)");
       ctx.fillStyle = hookLight;
       ctx.beginPath();
-      ctx.arc(hook.x, hook.y, 55, 0, Math.PI * 2);
+      ctx.arc(hook.x, hookScreenY, 62, 0, Math.PI * 2);
       ctx.fill();
     }
 
     ctx.font = "23px Arial";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText("🪝", hook.x, hook.y);
+    ctx.fillText("🪝", hook.x, hookScreenY);
     ctx.restore();
 
-    // رسم الكنوز الممسوكة بالصنارة
+    // الكنوز الممسوكة بالصنارة
     hook.caughtItems.forEach((cItem, idx) => {
       drawGlowingEmoji(
         cItem.type.emoji,
         hook.x + ((idx % 3) * 14 - 14),
-        hook.y + 16 + Math.floor(idx / 3) * 14,
+        hookScreenY + 16 + Math.floor(idx / 3) * 14,
         18,
         cItem.type.glow,
         idx
       );
     });
-
-    // رسم السفينة بحجم كبير وواضح فوق سطح الماء
-    ctx.save();
-    const bobOffset = Math.sin(Date.now() * 0.003) * 2.5;
-    ctx.translate(ship.x + ship.width / 2, ship.y + ship.height / 2 + bobOffset);
-    if (ship.direction === -1) ctx.scale(-1, 1);
-    ctx.font = "54px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("🚢", 0, 0);
-    ctx.restore();
 
     if (explosionEffect) {
       ctx.save();
@@ -820,7 +879,7 @@
       ctx.font = "46px Arial";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("💥", explosionEffect.x, explosionEffect.y);
+      ctx.fillText("💥", explosionEffect.x, explosionEffect.screenY);
       ctx.restore();
     }
   }
