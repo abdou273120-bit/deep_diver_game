@@ -561,7 +561,7 @@
   }
 
   // معرف الوحدة الإعلانية الخاص بك على AdsGram
-  const ADSGRAM_BLOCK_ID = "65040";
+  const ADSGRAM_BLOCK_ID = "65168";
   let adsgramController = null;
   if (window.Adsgram && typeof window.Adsgram.init === "function") {
     adsgramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
@@ -608,7 +608,6 @@
   let claimedPermQuestIds = JSON.parse(localStorage.getItem("dd_claimed_perm_quests") || "[]");
   let discoveredEmojis = JSON.parse(localStorage.getItem("dd_dex") || "[]");
 
-  // نظام التسجيل اليومي بدورة 7 أيام (1..7)
   let checkinStreakDay = Number(localStorage.getItem("dd_checkin_streak_day") || 1);
   if (checkinStreakDay < 1 || checkinStreakDay > 7) checkinStreakDay = 1;
   let lastCheckinClaimDay = localStorage.getItem("dd_last_checkin_day") || "";
@@ -619,7 +618,6 @@
   let adsWatchedToday = Number(localStorage.getItem("dd_ads_today") || 0);
 
   if (savedDay !== getTodayKey()) {
-    // إذا كان قد استلم مكافأة اليوم السابق، ينتقل لليوم التالي في دورة الـ 7 أيام (وبعد 7 يعود إلى 1)
     if (lastCheckinClaimDay === savedDay) {
       checkinStreakDay = (checkinStreakDay % 7) + 1;
       localStorage.setItem("dd_checkin_streak_day", String(checkinStreakDay));
@@ -649,8 +647,8 @@
   function generateRewardForStreakDay(dayNum) {
     const rng = seededRandom(`${getTodayKey()}-checkin-day-${dayNum}`);
     if (dayNum === 7) {
-      const bonusTokens = 25 + Math.floor(rng() * 16); // 25..40 توكن
-      const bonusAttempts = 4 + Math.floor(rng() * 3); // 4..6 محاولات
+      const bonusTokens = 25 + Math.floor(rng() * 16);
+      const bonusAttempts = 4 + Math.floor(rng() * 3);
       return {
         day: 7,
         kind: "both",
@@ -661,7 +659,7 @@
     }
     const giveTokens = rng() < 0.55;
     if (giveTokens) {
-      const tAmt = 6 + Math.floor(rng() * 13); // 6..18 توكن
+      const tAmt = 6 + Math.floor(rng() * 13);
       return {
         day: dayNum,
         kind: "tokens",
@@ -670,7 +668,7 @@
         label: `+${tAmt} توكن`
       };
     }
-    const aAmt = 2 + Math.floor(rng() * 3); // 2..4 محاولات
+    const aAmt = 2 + Math.floor(rng() * 3);
     return {
       day: dayNum,
       kind: "attempts",
@@ -685,7 +683,6 @@
     localStorage.setItem("dd_today_checkin_reward", JSON.stringify(todayCheckinReward));
   }
 
-  // 54 كنزاً وبحرياً متنوعاً
   const treasureCatalog = [
     { name: "سمكة صغيرة", emoji: "🐟", value: 2, minLvl: 1, glow: "#48cae4" },
     { name: "سمكة زرقاء", emoji: "🐠", value: 2, minLvl: 1, glow: "#00b4d8" },
@@ -743,7 +740,6 @@
     { name: "كنز الأسطورة", emoji: "🏺", value: 30, minLvl: 50, glow: "#f15bb5" }
   ];
 
-  // بنك مهام يومية لاختيار 5 مهام عشوائية مختلفة كل يوم
   const DAILY_QUEST_POOL = [
     { id: "dq_catch_8", title: "اصطد 8 كنوز اليوم", reward: 10, target: 8, getCurrent: () => dailyCaught },
     { id: "dq_catch_15", title: "اصطد 15 كنزاً اليوم", reward: 18, target: 15, getCurrent: () => dailyCaught },
@@ -769,7 +765,6 @@
 
   const todayDailyQuests = getTodayDailyQuests();
 
-  // 10 مهام دائمة لا تتغير عند الإكمال
   const PERMANENT_QUESTS = [
     { id: "pq_lvl_5", title: "الوصول إلى المستوى 5", reward: 15, target: 5, getCurrent: () => level },
     { id: "pq_lvl_12", title: "الوصول إلى المستوى 12", reward: 35, target: 12, getCurrent: () => level },
@@ -802,7 +797,6 @@
     return 70 + (lvl - 1) * 35;
   }
 
-  // المستوى 1 يبدأ من 20 متر، ويتدرج مع المستويات
   function getLevelSeaDepth(lvl) {
     return 20 + (lvl - 1) * 15;
   }
