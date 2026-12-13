@@ -393,6 +393,7 @@
       z-index: 30;
       box-shadow: 0 5px 15px rgba(0,0,0,0.6);
       max-width: 88%;
+      line-height: 1.45;
     }
     .danger-alert {
       background: rgba(230, 57, 70, 0.96) !important;
@@ -536,7 +537,7 @@
     tg.expand();
   }
 
-  const BACKEND_URL = "https://deep-diver-backend.onrender.com"; //[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
+  const BACKEND_URL = "https://deep-diver-backend.onrender.com";
   const BOT_USERNAME = "deep_diver_treasure_bot";
   let inviteUrl = `https://t.me/${BOT_USERNAME}`;
   const SHARE_TEXT = "⚓ غُص في أعماق البحار واصطد الكنوز في لعبة DEEP DIVER GAME! هل تقدر توصل للمستوى 50؟";
@@ -549,6 +550,13 @@
   let referralCount = Number(localStorage.getItem("dd_ref_count") || 0);
   let totalAdViewsAllTime = Number(localStorage.getItem("dd_total_ads") || 0);
   let isBackendAuthenticated = false;
+  let lastDebugAlertShown = false;
+
+  function showDebugOnce(msg) {
+    if (lastDebugAlertShown) return;
+    lastDebugAlertShown = true;
+    showAlert(msg, true);
+  }
 
   function getStartParam() {
     if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
@@ -913,14 +921,17 @@
       const data = await res.json().catch(() => ({}));
       return { ok: res.ok, status: res.status, data };
     } catch (err) {
-      return { ok: false, status: 0, data: { error: "تعذر الاتصال بالسيرفر" } };
+      return { ok: false, status: 0, data: { error: "تعذر الاتصال بالسيرفر (تحقق من الشبكة أو Render)" } };
     }
   }
 
   let syncTimeout = null;
   function syncProgressToBackend(immediate = false) {
     const initData = tg ? tg.initData : "";
-    if (!initData) return;
+    if (!initData) {
+      showDebugOnce("⚠️ initData غير موجود: افتح اللعبة من داخل بوت تيليغرام للمزامنة مع Supabase");
+      return;
+    }
 
     const sendNow = async () => {
       const resp = await apiPost("/api/sync", {
@@ -943,6 +954,9 @@
           localStorage.setItem("dd_ref_count", String(referralCount));
         }
         updateUI();
+      } else {
+        const errText = (resp.data && (resp.data.error || resp.data.message)) || "خطأ في المزامنة";
+        showDebugOnce(`❌ مزامنة [${resp.status}]: ${errText}`);
       }
     };
 
@@ -960,6 +974,7 @@
     const initData = tg ? tg.initData : "";
     if (!initData) {
       updateReferralUI();
+      showDebugOnce("⚠️ فتح خارج تيليغرام أو initData فارغ — لن يُسجَّل الصف في جدول players");
       return;
     }
 
@@ -999,6 +1014,9 @@
       updateReferralUI();
       updateUI();
       syncProgressToBackend(true);
+    } else {
+      const errText = (resp.data && (resp.data.error || resp.data.message)) || "فشل توثيق الدخول";
+      showDebugOnce(`❌ دخول [${resp.status}]: ${errText}`);
     }
   }
 
@@ -1072,7 +1090,7 @@
       showAlert("💸 تم إرسال طلب السحب بنجاح!");
     } else {
       const errMsg = (resp.data && (resp.data.error || resp.data.message)) || "تعذر إتمام طلب السحب";
-      statusEl.innerText = `❌ ${errMsg}`;
+      statusEl.innerText = `❌ [${resp.status}] ${errMsg}`;
     }
   }
   // =========================================================================
@@ -1622,7 +1640,7 @@
     else box.classList.remove("danger-alert");
     box.style.display = "block";
     clearTimeout(box.timer);
-    box.timer = setTimeout(() => { box.style.display = "none"; }, 2600);
+    box.timer = setTimeout(() => { box.style.display = "none"; }, 3400);
   }
 
   function saveData(shouldSync = true) {
