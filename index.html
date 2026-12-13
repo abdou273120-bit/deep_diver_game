@@ -134,6 +134,10 @@
       border-color: #2ec4b6;
       color: #72efdd;
     }
+    .withdraw-icon-btn {
+      border-color: #ffb703;
+      color: #ffd166;
+    }
 
     #hint-bar {
       position: absolute;
@@ -191,6 +195,34 @@
     .share-app-btn.fb-btn { border-color: #60a5fa; color: #93c5fd; }
     .share-app-btn.msg-btn { border-color: #c084fc; color: #d8b4fe; }
     .share-app-btn.full-span { grid-column: span 2; }
+
+    .withdraw-box {
+      background: rgba(13, 39, 68, 0.88);
+      border: 1px solid rgba(144, 224, 239, 0.25);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 11px;
+      margin-bottom: 10px;
+    }
+    .withdraw-req-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(144, 224, 239, 0.15);
+    }
+    .withdraw-req-row:last-child { border-bottom: none; }
+    .withdraw-input {
+      width: 100%;
+      padding: 9px 10px;
+      margin: 6px 0 10px;
+      border-radius: 10px;
+      border: 1px solid #00b4d8;
+      background: #041122;
+      color: #fff;
+      font-size: 12px;
+      text-align: left;
+      direction: ltr;
+    }
 
     .section-label {
       font-size: 12px;
@@ -391,6 +423,7 @@
     <canvas id="gameCanvas"></canvas>
     <div id="depth-indicator">📏 العمق: <span id="current-depth-m">0</span>m</div>
     <div class="top-right-btns">
+      <button class="icon-btn withdraw-icon-btn" onclick="toggleWithdrawModal()">💸 سحب</button>
       <button class="icon-btn" onclick="toggleCheckinModal()">📅 اليومي</button>
       <button class="icon-btn" onclick="toggleQuestsModal()">🎯 المهام</button>
       <button class="icon-btn" onclick="toggleDexModal()">📜 الكنوز</button>
@@ -400,14 +433,44 @@
     <div id="catch-alert"></div>
     <div id="hint-bar">🚢 لديك 5 محاولات مجانية يومياً — اضغط "أنزل الصنارة" للغوص</div>
 
+    <div id="withdraw-modal" class="overlay-modal">
+      <div class="modal-header">
+        <strong>💸 سحب الأرباح (USDT - BEP20)</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+      </div>
+      <div class="withdraw-box">
+        <div class="withdraw-req-row">
+          <span>الحد الأدنى للسحب:</span>
+          <strong>10,000 توكن (رصيدك: <span id="wd-tokens">0</span>)</strong>
+        </div>
+        <div class="withdraw-req-row">
+          <span>المستوى المطلوب:</span>
+          <strong>20+ (حالي: <span id="wd-level">1</span>)</strong>
+        </div>
+        <div class="withdraw-req-row">
+          <span>الإحالات المطلوبة:</span>
+          <strong>15+ (حالي: <span id="wd-refs">0</span>)</strong>
+        </div>
+        <div class="withdraw-req-row">
+          <span>مشاهدات الإعلانات:</span>
+          <strong>40+ (حالي: <span id="wd-ads">0</span>)</strong>
+        </div>
+      </div>
+      <label for="bep20-address" style="font-size:11px; color:#90e0ef;">عنوان محفظة USDT (شبكة BEP20 - يبدأ بـ 0x):</label>
+      <input type="text" id="bep20-address" class="withdraw-input" placeholder="0x..." />
+      <button class="shoot-btn" id="submit-withdraw-btn" onclick="submitWithdrawRequest()">🚀 إرسال طلب السحب</button>
+      <div id="withdraw-status-msg" style="font-size:11px; color:#ffd166; margin-top:8px;"></div>
+    </div>
+
     <div id="share-modal" class="overlay-modal">
       <div class="modal-header">
         <strong>📤 دعوة ومشاركة اللعبة</strong>
         <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
       </div>
-      <div style="font-size:11px; color:#90e0ef; margin-bottom:8px;">
-        اختر التطبيق الذي تريد مشاركة رابط البوت معه مباشرة:
+      <div style="font-size:11px; color:#90e0ef; margin-bottom:6px;">
+        إحالاتك المؤكدة: <strong id="modal-ref-count">0</strong> • رابط دعوتك الخاص:
       </div>
+      <div id="referral-link-box" style="font-size:10px; background:#041122; padding:6px 8px; border-radius:8px; border:1px solid rgba(144,224,239,0.25); direction:ltr; text-align:left; margin-bottom:8px; word-break:break-all;"></div>
       <div class="share-options-grid">
         <button class="share-app-btn tg-btn" onclick="shareToTarget('telegram')">✈️ تيليغرام</button>
         <button class="share-app-btn wa-btn" onclick="shareToTarget('whatsapp')">💬 واتساب</button>
@@ -467,18 +530,33 @@
 </div>
 
 <script>
-  const tg = window.Telegram.WebApp;
-  tg.ready();
-  tg.expand();
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+  }
 
+  const BACKEND_URL = "https://deep-diver-backend.onrender.com"; //[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
   const BOT_USERNAME = "deep_diver_treasure_bot";
-  const BOT_URL = `https://t.me/${BOT_USERNAME}`;
+  let inviteUrl = `https://t.me/${BOT_USERNAME}`;
   const SHARE_TEXT = "⚓ غُص في أعماق البحار واصطد الكنوز في لعبة DEEP DIVER GAME! هل تقدر توصل للمستوى 50؟";
 
   const MAX_LEVEL = 50;
 
   let soundEnabled = localStorage.getItem("dd_sound") !== "false";
   let audioCtx = null;
+
+  let referralCount = Number(localStorage.getItem("dd_ref_count") || 0);
+  let totalAdViewsAllTime = Number(localStorage.getItem("dd_total_ads") || 0);
+  let isBackendAuthenticated = false;
+
+  function getStartParam() {
+    if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+      return tg.initDataUnsafe.start_param;
+    }
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get("tgWebAppStartParam") || urlParams.get("startapp") || "";
+  }
 
   function getAudioContext() {
     if (!soundEnabled) return null;
@@ -512,7 +590,7 @@
   }
 
   async function copyInviteMessage() {
-    const fullShareMessage = `${SHARE_TEXT}\n${BOT_URL}`;
+    const fullShareMessage = `${SHARE_TEXT}\n${inviteUrl}`;
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       try {
         await navigator.clipboard.writeText(fullShareMessage);
@@ -529,17 +607,17 @@
       document.execCommand("copy");
       showAlert("📋 تم نسخ النص والرابط بنجاح!");
     } catch (e) {
-      showAlert(`🔗 رابط الدعوة: ${BOT_URL}`);
+      showAlert(`🔗 رابط الدعوة: ${inviteUrl}`);
     }
     document.body.removeChild(tempInput);
   }
 
   async function shareToTarget(target) {
     getAudioContext();
-    const fullShareMessage = `${SHARE_TEXT}\n${BOT_URL}`;
+    const fullShareMessage = `${SHARE_TEXT}\n${inviteUrl}`;
     const encodedText = encodeURIComponent(SHARE_TEXT);
     const encodedFull = encodeURIComponent(fullShareMessage);
-    const encodedUrl = encodeURIComponent(BOT_URL);
+    const encodedUrl = encodeURIComponent(inviteUrl);
 
     if (target === "telegram") {
       const tgShareUrl = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
@@ -576,7 +654,7 @@
           await navigator.share({
             title: "DEEP DIVER GAME",
             text: SHARE_TEXT,
-            url: BOT_URL
+            url: inviteUrl
           });
           closeAllModals();
           return;
@@ -824,6 +902,181 @@
     localStorage.setItem("dd_today_checkin_reward", JSON.stringify(todayCheckinReward));
   }
 
+  // ==================== تكامل السيرفر الخلفي (Backend API) ====================
+  async function apiPost(path, payload) {
+    try {
+      const res = await fetch(`${BACKEND_URL}${path}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    } catch (err) {
+      return { ok: false, status: 0, data: { error: "تعذر الاتصال بالسيرفر" } };
+    }
+  }
+
+  let syncTimeout = null;
+  function syncProgressToBackend(immediate = false) {
+    const initData = tg ? tg.initData : "";
+    if (!initData) return;
+
+    const sendNow = async () => {
+      const resp = await apiPost("/api/sync", {
+        initData,
+        tokens,
+        level,
+        adsWatchedToday: totalAdViewsAllTime
+      });
+      if (resp.ok && resp.data && resp.data.player) {
+        if (typeof resp.data.player.tokens === "number") {
+          tokens = resp.data.player.tokens;
+          localStorage.setItem("dd_tokens", String(tokens));
+        }
+        if (typeof resp.data.player.level === "number") {
+          level = Math.min(MAX_LEVEL, Math.max(1, resp.data.player.level));
+          localStorage.setItem("dd_level", String(level));
+        }
+        if (typeof resp.data.player.referral_count === "number") {
+          referralCount = resp.data.player.referral_count;
+          localStorage.setItem("dd_ref_count", String(referralCount));
+        }
+        updateUI();
+      }
+    };
+
+    if (immediate) {
+      if (syncTimeout) clearTimeout(syncTimeout);
+      sendNow();
+      return;
+    }
+
+    if (syncTimeout) clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(sendNow, 1200);
+  }
+
+  async function authenticateWithBackend() {
+    const initData = tg ? tg.initData : "";
+    if (!initData) {
+      updateReferralUI();
+      return;
+    }
+
+    const startParam = getStartParam();
+    const resp = await apiPost("/api/auth", {
+      initData,
+      startParam
+    });
+
+    if (resp.ok && resp.data && resp.data.player) {
+      isBackendAuthenticated = true;
+      const p = resp.data.player;
+
+      if (typeof p.tokens === "number") {
+        tokens = Math.max(tokens, p.tokens);
+        localStorage.setItem("dd_tokens", String(tokens));
+      }
+      if (typeof p.level === "number") {
+        level = Math.max(level, Math.min(MAX_LEVEL, p.level));
+        localStorage.setItem("dd_level", String(level));
+      }
+      if (typeof p.referral_count === "number") {
+        referralCount = p.referral_count;
+        localStorage.setItem("dd_ref_count", String(referralCount));
+      }
+      if (typeof p.ads_watched === "number") {
+        totalAdViewsAllTime = Math.max(totalAdViewsAllTime, p.ads_watched);
+        localStorage.setItem("dd_total_ads", String(totalAdViewsAllTime));
+      }
+      if (p.telegram_id) {
+        inviteUrl = `https://t.me/${BOT_USERNAME}?startapp=ref_${p.telegram_id}`;
+      }
+      if (resp.data.referralBonusAwarded) {
+        showAlert(`🎉 تمت إضافة مكافأة الإحالة (+${resp.data.referralBonusAwarded} توكن)!`);
+      }
+
+      updateReferralUI();
+      updateUI();
+      syncProgressToBackend(true);
+    }
+  }
+
+  function updateReferralUI() {
+    const refCountEl = document.getElementById("modal-ref-count");
+    const refLinkBox = document.getElementById("referral-link-box");
+    if (refCountEl) refCountEl.innerText = referralCount;
+    if (refLinkBox) refLinkBox.innerText = inviteUrl;
+  }
+
+  function toggleWithdrawModal() {
+    const modal = document.getElementById("withdraw-modal");
+    const willOpen = modal.style.display !== "flex";
+    closeAllModals();
+    modal.style.display = willOpen ? "flex" : "none";
+    if (willOpen) {
+      updateWithdrawModalUI();
+    }
+  }
+
+  function updateWithdrawModalUI() {
+    document.getElementById("wd-tokens").innerText = tokens;
+    document.getElementById("wd-level").innerText = level;
+    document.getElementById("wd-refs").innerText = referralCount;
+    document.getElementById("wd-ads").innerText = totalAdViewsAllTime;
+  }
+
+  async function submitWithdrawRequest() {
+    getAudioContext();
+    const walletInput = document.getElementById("bep20-address");
+    const statusEl = document.getElementById("withdraw-status-msg");
+    const submitBtn = document.getElementById("submit-withdraw-btn");
+    const walletAddress = (walletInput.value || "").trim();
+
+    if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
+      statusEl.innerText = "❌ يرجى إدخال عنوان BEP20 صحيح يبدأ بـ 0x ويتكون من 42 رمزاً.";
+      return;
+    }
+
+    if (tokens < 10000 || level < 20 || referralCount < 15 || totalAdViewsAllTime < 40) {
+      statusEl.innerText = "❌ لم تستوفِ شروط السحب بعد (10,000 توكن، مستوى 20+، 15+ إحالة، 40+ إعلان).";
+      return;
+    }
+
+    const initData = tg ? tg.initData : "";
+    if (!initData) {
+      statusEl.innerText = "⚠️ يجب فتح اللعبة داخل تيليغرام لإرسال طلب السحب إلى السيرفر.";
+      return;
+    }
+
+    submitBtn.disabled = true;
+    statusEl.innerText = "⏳ جاري إرسال طلب السحب والتحقق من الرصيد...";
+
+    const resp = await apiPost("/api/withdraw", {
+      initData,
+      walletAddress,
+      amount: tokens
+    });
+
+    submitBtn.disabled = false;
+
+    if (resp.ok && resp.data && resp.data.ok) {
+      if (typeof resp.data.newBalance === "number") {
+        tokens = resp.data.newBalance;
+      } else {
+        tokens = Math.max(0, tokens - 10000);
+      }
+      saveData(false);
+      updateWithdrawModalUI();
+      statusEl.innerText = "✅ تم تسجيل طلب السحب بنجاح في قاعدة البيانات!";
+      showAlert("💸 تم إرسال طلب السحب بنجاح!");
+    } else {
+      const errMsg = (resp.data && (resp.data.error || resp.data.message)) || "تعذر إتمام طلب السحب";
+      statusEl.innerText = `❌ ${errMsg}`;
+    }
+  }
+  // =========================================================================
+
   const treasureCatalog = [
     { name: "سمكة صغيرة", emoji: "🐟", value: 2, minLvl: 1, glow: "#48cae4" },
     { name: "سمكة زرقاء", emoji: "🐠", value: 2, minLvl: 1, glow: "#00b4d8" },
@@ -988,6 +1241,7 @@
   initBubbles();
 
   function closeAllModals() {
+    document.getElementById("withdraw-modal").style.display = "none";
     document.getElementById("share-modal").style.display = "none";
     document.getElementById("dex-modal").style.display = "none";
     document.getElementById("quests-modal").style.display = "none";
@@ -999,6 +1253,7 @@
     const willOpen = modal.style.display !== "flex";
     closeAllModals();
     modal.style.display = willOpen ? "flex" : "none";
+    if (willOpen) updateReferralUI();
   }
 
   function toggleDexModal() {
@@ -1116,7 +1371,7 @@
     lastCheckinClaimDay = todayKey;
     localStorage.setItem("dd_last_checkin_day", lastCheckinClaimDay);
     playTokenGainSound();
-    saveData();
+    saveData(rew.tokens > 0);
     renderCheckinModal();
     showAlert(`📅 تسجيل اليوم ${checkinStreakDay}: حصلت على ${rew.label}!`);
   }
@@ -1128,7 +1383,7 @@
     claimedDailyQuestIds.push(q.id);
     tokens += q.reward;
     playTokenGainSound();
-    saveData();
+    saveData(true);
     if (document.getElementById("quests-modal").style.display === "flex") {
       renderQuestsModalLists();
     }
@@ -1147,7 +1402,7 @@
     claimedPermQuestIds.push(q.id);
     tokens += q.reward;
     playTokenGainSound();
-    saveData();
+    saveData(true);
     if (document.getElementById("quests-modal").style.display === "flex") {
       renderQuestsModalLists();
     }
@@ -1261,7 +1516,7 @@
     }
 
     attempts -= 1;
-    saveData();
+    saveData(false);
 
     generateDepthObjects();
     hook.worldY = REST_WORLD_Y + 2;
@@ -1284,7 +1539,7 @@
     capCost += getRandomIncreaseAbove6();
     dailyUpgrades += 1;
     playTokenSpendSound();
-    saveData();
+    saveData(true);
     showAlert(`🧺 السعة صارت ${catchCapacity} كنوز! السعر القادم: ${capCost}`);
   }
 
@@ -1299,7 +1554,7 @@
     lenCost += getRandomIncreaseAbove6();
     dailyUpgrades += 1;
     playTokenSpendSound();
-    saveData();
+    saveData(true);
     showAlert(`🎣 زاد طول الصنارة +3m ليصبح ${lineLengthMeters}m! السعر القادم: ${lenCost}`);
   }
 
@@ -1318,7 +1573,7 @@
     level += 1;
     dailyUpgrades += 1;
     playTokenSpendSound();
-    saveData();
+    saveData(true);
     showAlert(`🌊 مبروك! وصلت للمستوى ${level} (عمق البحر ${getLevelSeaDepth(level)}m)`);
   }
 
@@ -1346,9 +1601,10 @@
       await adsgramController.show();
       adsWatchedToday += 1;
       dailyAdsCount += 1;
+      totalAdViewsAllTime += 1;
       attempts += ATTEMPTS_PER_AD;
       playTokenGainSound();
-      saveData();
+      saveData(true);
       showAlert(`🎯 اكتمل الإعلان! حصلت على +${ATTEMPTS_PER_AD} محاولات إنزال صنارة`);
     } catch (err) {
       const reason = (err && (err.description || err.message)) ? (err.description || err.message) : "لم يكتمل الإعلان";
@@ -1369,11 +1625,13 @@
     box.timer = setTimeout(() => { box.style.display = "none"; }, 2600);
   }
 
-  function saveData() {
+  function saveData(shouldSync = true) {
     localStorage.setItem("dd_day", getTodayKey());
     localStorage.setItem("dd_tokens", String(tokens));
     localStorage.setItem("dd_attempts", String(attempts));
     localStorage.setItem("dd_ads_today", String(adsWatchedToday));
+    localStorage.setItem("dd_total_ads", String(totalAdViewsAllTime));
+    localStorage.setItem("dd_ref_count", String(referralCount));
     localStorage.setItem("dd_level", String(level));
     localStorage.setItem("dd_cap", String(catchCapacity));
     localStorage.setItem("dd_len", String(lineLengthMeters));
@@ -1388,6 +1646,9 @@
     localStorage.setItem("dd_total_dives", String(totalDivesAllTime));
     localStorage.setItem("dd_claimed_perm_quests", JSON.stringify(claimedPermQuestIds));
     updateUI();
+    if (shouldSync) {
+      syncProgressToBackend(false);
+    }
   }
 
   function updateUI() {
@@ -1532,7 +1793,7 @@
           dailyDives += 1;
           totalDivesAllTime += 1;
           playTokenGainSound();
-          saveData();
+          saveData(true);
           showAlert(`✅ اصطدت ${hook.caughtItems.length} كنز (+${earned} توكن)`);
           hook.caughtItems = [];
         }
@@ -1858,8 +2119,10 @@
     requestAnimationFrame(gameLoop);
   }
 
+  updateReferralUI();
   updateUI();
   gameLoop();
+  authenticateWithBackend();
 </script>
 
 </body>
