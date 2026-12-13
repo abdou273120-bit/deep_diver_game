@@ -543,6 +543,10 @@
   const SHARE_TEXT = "⚓ غُص في أعماق البحار واصطد الكنوز في لعبة DEEP DIVER GAME! هل تقدر توصل للمستوى 50؟";
 
   const MAX_LEVEL = 50;
+  const MIN_WITHDRAW_TOKENS = 10000;
+  const MIN_WITHDRAW_LEVEL = 20;
+  const MIN_WITHDRAW_REFERRALS = 15;
+  const MIN_WITHDRAW_ADS = 40;
 
   let soundEnabled = localStorage.getItem("dd_sound") !== "false";
   let audioCtx = null;
@@ -926,7 +930,7 @@
   }
 
   let syncTimeout = null;
-  function syncProgressToBackend(immediate = false) {
+  function syncProgressToBackend(immediate = false, adCompleted = false) {
     const initData = tg ? tg.initData : "";
     if (!initData) {
       showDebugOnce("⚠️ initData غير موجود: افتح اللعبة من داخل بوت تيليغرام للمزامنة مع Supabase");
@@ -938,7 +942,7 @@
         initData,
         tokens,
         level,
-        adsWatchedToday: totalAdViewsAllTime
+        adCompleted: Boolean(adCompleted)
       });
       if (resp.ok && resp.data && resp.data.player) {
         if (typeof resp.data.player.tokens === "number") {
@@ -949,11 +953,16 @@
           level = Math.min(MAX_LEVEL, Math.max(1, resp.data.player.level));
           localStorage.setItem("dd_level", String(level));
         }
+        if (typeof resp.data.player.ads_watched === "number") {
+          totalAdViewsAllTime = resp.data.player.ads_watched;
+          localStorage.setItem("dd_total_ads", String(totalAdViewsAllTime));
+        }
         if (typeof resp.data.player.referral_count === "number") {
           referralCount = resp.data.player.referral_count;
           localStorage.setItem("dd_ref_count", String(referralCount));
         }
         updateUI();
+        updateWithdrawModalUI();
       } else {
         const errText = (resp.data && (resp.data.error || resp.data.message)) || "خطأ في المزامنة";
         showDebugOnce(`❌ مزامنة [${resp.status}]: ${errText}`);
@@ -1013,7 +1022,8 @@
 
       updateReferralUI();
       updateUI();
-      syncProgressToBackend(true);
+      updateWithdrawModalUI();
+      syncProgressToBackend(true, false);
     } else {
       const errText = (resp.data && (resp.data.error || resp.data.message)) || "فشل توثيق الدخول";
       showDebugOnce(`❌ دخول [${resp.status}]: ${errText}`);
@@ -1056,8 +1066,13 @@
       return;
     }
 
-    if (tokens < 10000 || level < 20 || referralCount < 15 || totalAdViewsAllTime < 40) {
-      statusEl.innerText = "❌ لم تستوفِ شروط السحب بعد (10,000 توكن، مستوى 20+، 15+ إحالة، 40+ إعلان).";
+    if (
+      tokens < MIN_WITHDRAW_TOKENS ||
+      level < MIN_WITHDRAW_LEVEL ||
+      referralCount < MIN_WITHDRAW_REFERRALS ||
+      totalAdViewsAllTime < MIN_WITHDRAW_ADS
+    ) {
+      statusEl.innerText = `❌ لم تستوفِ شروط السحب بعد (${MIN_WITHDRAW_TOKENS.toLocaleString()} توكن، مستوى ${MIN_WITHDRAW_LEVEL}+، ${MIN_WITHDRAW_REFERRALS}+ إحالة، ${MIN_WITHDRAW_ADS}+ إعلان).`;
       return;
     }
 
@@ -1072,17 +1087,21 @@
 
     const resp = await apiPost("/api/withdraw", {
       initData,
+      bep20Address: walletAddress,
       walletAddress,
+      tokensAmount: tokens,
       amount: tokens
     });
 
     submitBtn.disabled = false;
 
-    if (resp.ok && resp.data && resp.data.ok) {
-      if (typeof resp.data.newBalance === "number") {
+    if (resp.ok && resp.data && (resp.data.ok || resp.data.withdrawal)) {
+      if (resp.data.player && typeof resp.data.player.tokens === "number") {
+        tokens = resp.data.player.tokens;
+      } else if (typeof resp.data.newBalance === "number") {
         tokens = resp.data.newBalance;
       } else {
-        tokens = Math.max(0, tokens - 10000);
+        tokens = Math.max(0, tokens - MIN_WITHDRAW_TOKENS);
       }
       saveData(false);
       updateWithdrawModalUI();
@@ -1622,7 +1641,8 @@
       totalAdViewsAllTime += 1;
       attempts += ATTEMPTS_PER_AD;
       playTokenGainSound();
-      saveData(true);
+      saveData(false);
+      syncProgressToBackend(true, true);
       showAlert(`🎯 اكتمل الإعلان! حصلت على +${ATTEMPTS_PER_AD} محاولات إنزال صنارة`);
     } catch (err) {
       const reason = (err && (err.description || err.message)) ? (err.description || err.message) : "لم يكتمل الإعلان";
@@ -1665,7 +1685,7 @@
     localStorage.setItem("dd_claimed_perm_quests", JSON.stringify(claimedPermQuestIds));
     updateUI();
     if (shouldSync) {
-      syncProgressToBackend(false);
+      syncProgressToBackend(false, false);
     }
   }
 
