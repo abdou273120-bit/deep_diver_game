@@ -464,33 +464,42 @@
     }
   }
 
-  function shareBotInvite() {
+  async function shareBotInvite() {
     getAudioContext();
-    const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(BOT_URL)}&text=${encodeURIComponent(SHARE_TEXT)}`;
+    const fullShareMessage = `${SHARE_TEXT}\n${BOT_URL}`;
 
+    // 1. المشاركة الأصلية للهاتف (واتساب، فيسبوك، ماسنجر، رسائل، إلخ)
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: "DEEP DIVER GAME",
+          text: SHARE_TEXT,
+          url: BOT_URL
+        });
+        showAlert("📤 تم فتح قائمة المشاركة بنجاح!");
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    // 2. نسخ النص والرابط إلى الحافظة كبديل سهل للنشر في أي تطبيق
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(fullShareMessage);
+        showAlert("📋 تم نسخ رسالة الدعوة والرابط — الصقها في واتساب أو فيسبوك!");
+        return;
+      } catch (err) {}
+    }
+
+    // 3. fallback احتياطي عبر رابط تيليغرام إذا تعذرت الطريقتان السابقتان
+    const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(BOT_URL)}&text=${encodeURIComponent(SHARE_TEXT)}`;
     if (tg && typeof tg.openTelegramLink === "function") {
       tg.openTelegramLink(tgShareUrl);
-      showAlert("📤 تم فتح نافذة مشاركة البوت مع الأصدقاء!");
-      return;
-    }
-
-    if (navigator.share) {
-      navigator.share({
-        title: "DEEP DIVER GAME",
-        text: SHARE_TEXT,
-        url: BOT_URL
-      }).catch(() => {});
-      return;
-    }
-
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(`${SHARE_TEXT}\n${BOT_URL}`).then(() => {
-        showAlert("📋 تم نسخ رابط الدعوة لمشاركته مع أصدقائك!");
-      }).catch(() => {
-        showAlert(`🔗 رابط البوت: ${BOT_URL}`);
-      });
     } else {
-      showAlert(`🔗 رابط البوت: ${BOT_URL}`);
+      showAlert(`🔗 رابط الدعوة: ${BOT_URL}`);
     }
   }
 
