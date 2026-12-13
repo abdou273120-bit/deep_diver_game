@@ -1676,4 +1676,191 @@
     ctx.translate(x, screenY);
     if (flipX) ctx.scale(-1, 1);
     ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 
+    ctx.shadowBlur = 14 * pulse;
+    ctx.font = `${size}px Arial`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(emoji, 0, 0);
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const isFishing = hook.state !== "idle";
+    const depthMeters = Math.max(0, (hook.worldY - REST_WORLD_Y) / PX_PER_METER);
+    const maxLevelMeters = Math.max(10, getLevelSeaDepth(level));
+    const depthRatio = Math.min(1, depthMeters / maxLevelMeters);
+
+    const seaGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    if (!isFishing) {
+      seaGrad.addColorStop(0, '#1b5280');
+      seaGrad.addColorStop(0.24, '#123e69');
+      seaGrad.addColorStop(0.65, '#09223d');
+      seaGrad.addColorStop(1, '#040e1d');
+    } else {
+      seaGrad.addColorStop(0, depthRatio < 0.25 ? '#123b61' : '#081e36');
+      seaGrad.addColorStop(0.45, '#061629');
+      seaGrad.addColorStop(0.85, '#030b16');
+      seaGrad.addColorStop(1, '#01040a');
+    }
+    ctx.fillStyle = seaGrad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(144, 224, 239, 0.25)";
+    ctx.lineWidth = 1;
+    bubbles.forEach(bub => {
+      ctx.beginPath();
+      ctx.arc(bub.x, bub.y, bub.r, 0, Math.PI * 2);
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    if (isFishing) {
+      const darknessAlpha = Math.min(0.55, 0.08 + depthRatio * 0.45);
+      ctx.fillStyle = `rgba(1, 4, 10, ${darknessAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+
+    if (isFishing) {
+      ctx.save();
+      ctx.font = "10px Arial";
+      ctx.textAlign = "right";
+      ctx.fillStyle = "rgba(144, 224, 239, 0.28)";
+      ctx.strokeStyle = "rgba(144, 224, 239, 0.12)";
+      ctx.setLineDash([4, 6]);
+
+      const startMeterMarker = Math.max(5, Math.floor(cameraScrollY / (5 * PX_PER_METER)) * 5);
+      const endMeterMarker = startMeterMarker + 60;
+      for (let m = startMeterMarker; m <= endMeterMarker; m += 5) {
+        const markerScreenY = (REST_WORLD_Y + m * PX_PER_METER) - cameraScrollY;
+        if (markerScreenY > 40 && markerScreenY < canvas.height - 20) {
+          ctx.beginPath();
+          ctx.moveTo(15, markerScreenY);
+          ctx.lineTo(canvas.width - 15, markerScreenY);
+          ctx.stroke();
+          ctx.fillText(`${m}m`, canvas.width - 18, markerScreenY - 4);
+        }
+      }
+      ctx.restore();
+    }
+
+    const waterLineScreenY = (ship.y + ship.height - 2) - cameraScrollY;
+    const shipScreenY = ship.y - cameraScrollY;
+
+    if (waterLineScreenY > -120) {
+      ctx.save();
+      ctx.strokeStyle = '#48cae4';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let x = 0; x <= canvas.width; x += 12) {
+        const waveY = waterLineScreenY + Math.sin(x * 0.05 + Date.now() * 0.004) * 2.5;
+        if (x === 0) ctx.moveTo(x, waveY);
+        else ctx.lineTo(x, waveY);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      const bobOffset = Math.sin(Date.now() * 0.003) * 2.5;
+      ctx.translate(ship.x + ship.width / 2, shipScreenY + ship.height / 2 + bobOffset);
+      if (ship.direction === -1) ctx.scale(-1, 1);
+      ctx.font = "54px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("🚢", 0, 0);
+      ctx.restore();
+    }
+
+    items.forEach((item, idx) => {
+      if (!item.revealed) return;
+      const screenY = item.worldY - cameraScrollY;
+      if (screenY < -30 || screenY > canvas.height + 30) return;
+      drawGlowingEmoji(item.type.emoji, item.x, screenY, item.size, item.type.glow, idx);
+    });
+
+    bombs.forEach((b, idx) => {
+      if (!b.revealed) return;
+      const screenY = b.worldY - cameraScrollY;
+      if (screenY < -30 || screenY > canvas.height + 30) return;
+      drawGlowingEmoji("💣", b.x, screenY, b.size, "#ff4d6d", idx + 5);
+    });
+
+    jellies.forEach((jelly, idx) => {
+      if (!jelly.revealed) return;
+      const screenY = jelly.worldY - cameraScrollY + Math.sin(jelly.phase) * 5;
+      if (screenY < -30 || screenY > canvas.height + 30) return;
+      drawGlowingEmoji("🪼", jelly.x, screenY, jelly.size, "#c77dff", idx + 9);
+    });
+
+    sharks.forEach((shark, idx) => {
+      if (!shark.revealed) return;
+      const screenY = shark.worldY - cameraScrollY;
+      if (screenY < -30 || screenY > canvas.height + 30) return;
+      drawGlowingEmoji("🦈", shark.x, screenY, shark.size, "#ff595e", idx + 13, shark.dirX === 1);
+    });
+
+    const pivotScreenX = ship.x + ship.width / 2;
+    const pivotScreenY = Math.max(-40, waterLineScreenY);
+    const hookScreenY = hook.worldY - cameraScrollY;
+
+    ctx.save();
+    ctx.strokeStyle = '#caf0f8';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(pivotScreenX, pivotScreenY);
+    ctx.lineTo(hook.x, hookScreenY);
+    ctx.stroke();
+
+    if (isFishing) {
+      const hookLight = ctx.createRadialGradient(hook.x, hookScreenY, 4, hook.x, hookScreenY, 62);
+      hookLight.addColorStop(0, "rgba(144, 224, 239, 0.28)");
+      hookLight.addColorStop(1, "rgba(144, 224, 239, 0)");
+      ctx.fillStyle = hookLight;
+      ctx.beginPath();
+      ctx.arc(hook.x, hookScreenY, 62, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.font = "23px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("🪝", hook.x, hookScreenY);
+    ctx.restore();
+
+    hook.caughtItems.forEach((cItem, idx) => {
+      drawGlowingEmoji(
+        cItem.type.emoji,
+        hook.x + ((idx % 3) * 14 - 14),
+        hookScreenY + 16 + Math.floor(idx / 3) * 14,
+        18,
+        cItem.type.glow,
+        idx
+      );
+    });
+
+    if (explosionEffect) {
+      ctx.save();
+      ctx.shadowColor = "#ff4d6d";
+      ctx.shadowBlur = 22;
+      ctx.font = "46px Arial";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("💥", explosionEffect.x, explosionEffect.screenY);
+      ctx.restore();
+    }
+  }
+
+  function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+  }
+
+  updateUI();
+  gameLoop();
+</script>
+
+</body>
+</html>
