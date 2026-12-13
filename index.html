@@ -114,7 +114,10 @@
       top: 10px;
       right: 10px;
       display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
       gap: 4px;
+      max-width: 72%;
       z-index: 15;
     }
 
@@ -122,10 +125,14 @@
       background: rgba(3, 12, 24, 0.88);
       border: 1px solid rgba(144, 224, 239, 0.45);
       color: #fff;
-      padding: 5px 7px;
+      padding: 5px 6px;
       border-radius: 10px;
       font-size: 10px;
       font-weight: bold;
+    }
+    .share-icon-btn {
+      border-color: #2ec4b6;
+      color: #72efdd;
     }
 
     #hint-bar {
@@ -366,6 +373,7 @@
       <button class="icon-btn" onclick="toggleCheckinModal()">📅 اليومي</button>
       <button class="icon-btn" onclick="toggleQuestsModal()">🎯 المهام</button>
       <button class="icon-btn" onclick="toggleDexModal()">📜 الكنوز</button>
+      <button class="icon-btn share-icon-btn" onclick="shareBotInvite()" title="مشاركة البوت ودعوة الأصدقاء">📤 دعوة</button>
       <button class="icon-btn" id="sound-toggle" onclick="toggleSound()" title="تشغيل/كتم الصوت">🔊</button>
     </div>
     <div id="catch-alert"></div>
@@ -424,6 +432,10 @@
   tg.ready();
   tg.expand();
 
+  const BOT_USERNAME = "deep_diver_treasure_bot";
+  const BOT_URL = `https://t.me/${BOT_USERNAME}`;
+  const SHARE_TEXT = "⚓ غُص في أعماق البحار واصطد الكنوز في لعبة DEEP DIVER GAME! هل تقدر توصل للمستوى 50؟";
+
   const MAX_LEVEL = 50;
 
   let soundEnabled = localStorage.getItem("dd_sound") !== "false";
@@ -449,6 +461,36 @@
     if (soundEnabled) {
       getAudioContext();
       playCatchSound();
+    }
+  }
+
+  function shareBotInvite() {
+    getAudioContext();
+    const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(BOT_URL)}&text=${encodeURIComponent(SHARE_TEXT)}`;
+
+    if (tg && typeof tg.openTelegramLink === "function") {
+      tg.openTelegramLink(tgShareUrl);
+      showAlert("📤 تم فتح نافذة مشاركة البوت مع الأصدقاء!");
+      return;
+    }
+
+    if (navigator.share) {
+      navigator.share({
+        title: "DEEP DIVER GAME",
+        text: SHARE_TEXT,
+        url: BOT_URL
+      }).catch(() => {});
+      return;
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(`${SHARE_TEXT}\n${BOT_URL}`).then(() => {
+        showAlert("📋 تم نسخ رابط الدعوة لمشاركته مع أصدقائك!");
+      }).catch(() => {
+        showAlert(`🔗 رابط البوت: ${BOT_URL}`);
+      });
+    } else {
+      showAlert(`🔗 رابط البوت: ${BOT_URL}`);
     }
   }
 
