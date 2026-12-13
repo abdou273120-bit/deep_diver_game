@@ -171,6 +171,27 @@
       border-bottom: 1px solid rgba(144, 224, 239, 0.25);
       padding-bottom: 6px;
     }
+    .share-options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .share-app-btn {
+      background: #0d2744;
+      color: #fff;
+      border: 1px solid rgba(144, 224, 239, 0.35);
+      padding: 11px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      text-align: center;
+    }
+    .share-app-btn.tg-btn { border-color: #38bdf8; color: #7dd3fc; }
+    .share-app-btn.wa-btn { border-color: #22c55e; color: #86efac; }
+    .share-app-btn.fb-btn { border-color: #60a5fa; color: #93c5fd; }
+    .share-app-btn.msg-btn { border-color: #c084fc; color: #d8b4fe; }
+    .share-app-btn.full-span { grid-column: span 2; }
+
     .section-label {
       font-size: 12px;
       font-weight: bold;
@@ -373,11 +394,29 @@
       <button class="icon-btn" onclick="toggleCheckinModal()">📅 اليومي</button>
       <button class="icon-btn" onclick="toggleQuestsModal()">🎯 المهام</button>
       <button class="icon-btn" onclick="toggleDexModal()">📜 الكنوز</button>
-      <button class="icon-btn share-icon-btn" onclick="shareBotInvite()" title="مشاركة البوت ودعوة الأصدقاء">📤 دعوة</button>
+      <button class="icon-btn share-icon-btn" onclick="toggleShareModal()" title="مشاركة البوت ودعوة الأصدقاء">📤 دعوة</button>
       <button class="icon-btn" id="sound-toggle" onclick="toggleSound()" title="تشغيل/كتم الصوت">🔊</button>
     </div>
     <div id="catch-alert"></div>
     <div id="hint-bar">🚢 لديك 5 محاولات مجانية يومياً — اضغط "أنزل الصنارة" للغوص</div>
+
+    <div id="share-modal" class="overlay-modal">
+      <div class="modal-header">
+        <strong>📤 دعوة ومشاركة اللعبة</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+      </div>
+      <div style="font-size:11px; color:#90e0ef; margin-bottom:8px;">
+        اختر التطبيق الذي تريد مشاركة رابط البوت معه مباشرة:
+      </div>
+      <div class="share-options-grid">
+        <button class="share-app-btn tg-btn" onclick="shareToTarget('telegram')">✈️ تيليغرام</button>
+        <button class="share-app-btn wa-btn" onclick="shareToTarget('whatsapp')">💬 واتساب</button>
+        <button class="share-app-btn fb-btn" onclick="shareToTarget('facebook')">📘 فيسبوك</button>
+        <button class="share-app-btn msg-btn" onclick="shareToTarget('messenger')">📨 ماسنجر</button>
+        <button class="share-app-btn full-span" onclick="shareToTarget('system')">📱 قائمة مشاركة الهاتف (تطبيقات أخرى / رسائل)</button>
+        <button class="share-app-btn full-span" onclick="shareToTarget('copy')">📋 نسخ النص والرابط</button>
+      </div>
+    </div>
 
     <div id="checkin-modal" class="overlay-modal">
       <div class="modal-header">
@@ -464,42 +503,93 @@
     }
   }
 
-  async function shareBotInvite() {
-    getAudioContext();
-    const fullShareMessage = `${SHARE_TEXT}\n${BOT_URL}`;
-
-    // 1. المشاركة الأصلية للهاتف (واتساب، فيسبوك، ماسنجر، رسائل، إلخ)
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: "DEEP DIVER GAME",
-          text: SHARE_TEXT,
-          url: BOT_URL
-        });
-        showAlert("📤 تم فتح قائمة المشاركة بنجاح!");
-        return;
-      } catch (err) {
-        if (err && err.name === "AbortError") {
-          return;
-        }
-      }
+  function openExternalLinkSmart(url) {
+    if (tg && typeof tg.openLink === "function") {
+      tg.openLink(url);
+      return;
     }
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 
-    // 2. نسخ النص والرابط إلى الحافظة كبديل سهل للنشر في أي تطبيق
+  async function copyInviteMessage() {
+    const fullShareMessage = `${SHARE_TEXT}\n${BOT_URL}`;
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       try {
         await navigator.clipboard.writeText(fullShareMessage);
-        showAlert("📋 تم نسخ رسالة الدعوة والرابط — الصقها في واتساب أو فيسبوك!");
+        showAlert("📋 تم نسخ النص والرابط بنجاح!");
         return;
       } catch (err) {}
     }
 
-    // 3. fallback احتياطي عبر رابط تيليغرام إذا تعذرت الطريقتان السابقتان
-    const tgShareUrl = `https://t.me/share/url?url=${encodeURIComponent(BOT_URL)}&text=${encodeURIComponent(SHARE_TEXT)}`;
-    if (tg && typeof tg.openTelegramLink === "function") {
-      tg.openTelegramLink(tgShareUrl);
-    } else {
+    const tempInput = document.createElement("textarea");
+    tempInput.value = fullShareMessage;
+    document.body.appendChild(tempInput);
+    tempInput.select();
+    try {
+      document.execCommand("copy");
+      showAlert("📋 تم نسخ النص والرابط بنجاح!");
+    } catch (e) {
       showAlert(`🔗 رابط الدعوة: ${BOT_URL}`);
+    }
+    document.body.removeChild(tempInput);
+  }
+
+  async function shareToTarget(target) {
+    getAudioContext();
+    const fullShareMessage = `${SHARE_TEXT}\n${BOT_URL}`;
+    const encodedText = encodeURIComponent(SHARE_TEXT);
+    const encodedFull = encodeURIComponent(fullShareMessage);
+    const encodedUrl = encodeURIComponent(BOT_URL);
+
+    if (target === "telegram") {
+      const tgShareUrl = `https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`;
+      if (tg && typeof tg.openTelegramLink === "function") {
+        tg.openTelegramLink(tgShareUrl);
+      } else {
+        openExternalLinkSmart(tgShareUrl);
+      }
+      closeAllModals();
+      return;
+    }
+
+    if (target === "whatsapp") {
+      openExternalLinkSmart(`https://wa.me/?text=${encodedFull}`);
+      closeAllModals();
+      return;
+    }
+
+    if (target === "facebook") {
+      openExternalLinkSmart(`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}&quote=${encodedText}`);
+      closeAllModals();
+      return;
+    }
+
+    if (target === "messenger") {
+      openExternalLinkSmart(`https://www.facebook.com/dialog/send?link=${encodedUrl}&app_id=291494419107518&redirect_uri=${encodedUrl}`);
+      closeAllModals();
+      return;
+    }
+
+    if (target === "system") {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: "DEEP DIVER GAME",
+            text: SHARE_TEXT,
+            url: BOT_URL
+          });
+          closeAllModals();
+          return;
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+        }
+      }
+      await copyInviteMessage();
+      return;
+    }
+
+    if (target === "copy") {
+      await copyInviteMessage();
     }
   }
 
@@ -898,9 +988,17 @@
   initBubbles();
 
   function closeAllModals() {
+    document.getElementById("share-modal").style.display = "none";
     document.getElementById("dex-modal").style.display = "none";
     document.getElementById("quests-modal").style.display = "none";
     document.getElementById("checkin-modal").style.display = "none";
+  }
+
+  function toggleShareModal() {
+    const modal = document.getElementById("share-modal");
+    const willOpen = modal.style.display !== "flex";
+    closeAllModals();
+    modal.style.display = willOpen ? "flex" : "none";
   }
 
   function toggleDexModal() {
@@ -1578,191 +1676,4 @@
     ctx.translate(x, screenY);
     if (flipX) ctx.scale(-1, 1);
     ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 14 * pulse;
-    ctx.font = `${size}px Arial`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(emoji, 0, 0);
-    ctx.restore();
-  }
-
-  function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    const isFishing = hook.state !== "idle";
-    const depthMeters = Math.max(0, (hook.worldY - REST_WORLD_Y) / PX_PER_METER);
-    const maxLevelMeters = Math.max(10, getLevelSeaDepth(level));
-    const depthRatio = Math.min(1, depthMeters / maxLevelMeters);
-
-    const seaGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    if (!isFishing) {
-      seaGrad.addColorStop(0, '#1b5280');
-      seaGrad.addColorStop(0.24, '#123e69');
-      seaGrad.addColorStop(0.65, '#09223d');
-      seaGrad.addColorStop(1, '#040e1d');
-    } else {
-      seaGrad.addColorStop(0, depthRatio < 0.25 ? '#123b61' : '#081e36');
-      seaGrad.addColorStop(0.45, '#061629');
-      seaGrad.addColorStop(0.85, '#030b16');
-      seaGrad.addColorStop(1, '#01040a');
-    }
-    ctx.fillStyle = seaGrad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.save();
-    ctx.strokeStyle = "rgba(144, 224, 239, 0.25)";
-    ctx.lineWidth = 1;
-    bubbles.forEach(bub => {
-      ctx.beginPath();
-      ctx.arc(bub.x, bub.y, bub.r, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-    ctx.restore();
-
-    if (isFishing) {
-      const darknessAlpha = Math.min(0.55, 0.08 + depthRatio * 0.45);
-      ctx.fillStyle = `rgba(1, 4, 10, ${darknessAlpha.toFixed(3)})`;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    if (isFishing) {
-      ctx.save();
-      ctx.font = "10px Arial";
-      ctx.textAlign = "right";
-      ctx.fillStyle = "rgba(144, 224, 239, 0.28)";
-      ctx.strokeStyle = "rgba(144, 224, 239, 0.12)";
-      ctx.setLineDash([4, 6]);
-
-      const startMeterMarker = Math.max(5, Math.floor(cameraScrollY / (5 * PX_PER_METER)) * 5);
-      const endMeterMarker = startMeterMarker + 60;
-      for (let m = startMeterMarker; m <= endMeterMarker; m += 5) {
-        const markerScreenY = (REST_WORLD_Y + m * PX_PER_METER) - cameraScrollY;
-        if (markerScreenY > 40 && markerScreenY < canvas.height - 20) {
-          ctx.beginPath();
-          ctx.moveTo(15, markerScreenY);
-          ctx.lineTo(canvas.width - 15, markerScreenY);
-          ctx.stroke();
-          ctx.fillText(`${m}m`, canvas.width - 18, markerScreenY - 4);
-        }
-      }
-      ctx.restore();
-    }
-
-    const waterLineScreenY = (ship.y + ship.height - 2) - cameraScrollY;
-    const shipScreenY = ship.y - cameraScrollY;
-
-    if (waterLineScreenY > -120) {
-      ctx.save();
-      ctx.strokeStyle = '#48cae4';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      for (let x = 0; x <= canvas.width; x += 12) {
-        const waveY = waterLineScreenY + Math.sin(x * 0.05 + Date.now() * 0.004) * 2.5;
-        if (x === 0) ctx.moveTo(x, waveY);
-        else ctx.lineTo(x, waveY);
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.save();
-      const bobOffset = Math.sin(Date.now() * 0.003) * 2.5;
-      ctx.translate(ship.x + ship.width / 2, shipScreenY + ship.height / 2 + bobOffset);
-      if (ship.direction === -1) ctx.scale(-1, 1);
-      ctx.font = "54px Arial";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("🚢", 0, 0);
-      ctx.restore();
-    }
-
-    items.forEach((item, idx) => {
-      if (!item.revealed) return;
-      const screenY = item.worldY - cameraScrollY;
-      if (screenY < -30 || screenY > canvas.height + 30) return;
-      drawGlowingEmoji(item.type.emoji, item.x, screenY, item.size, item.type.glow, idx);
-    });
-
-    bombs.forEach((b, idx) => {
-      if (!b.revealed) return;
-      const screenY = b.worldY - cameraScrollY;
-      if (screenY < -30 || screenY > canvas.height + 30) return;
-      drawGlowingEmoji("💣", b.x, screenY, b.size, "#ff4d6d", idx + 5);
-    });
-
-    jellies.forEach((jelly, idx) => {
-      if (!jelly.revealed) return;
-      const screenY = jelly.worldY - cameraScrollY + Math.sin(jelly.phase) * 5;
-      if (screenY < -30 || screenY > canvas.height + 30) return;
-      drawGlowingEmoji("🪼", jelly.x, screenY, jelly.size, "#c77dff", idx + 9);
-    });
-
-    sharks.forEach((shark, idx) => {
-      if (!shark.revealed) return;
-      const screenY = shark.worldY - cameraScrollY;
-      if (screenY < -30 || screenY > canvas.height + 30) return;
-      drawGlowingEmoji("🦈", shark.x, screenY, shark.size, "#ff595e", idx + 13, shark.dirX === 1);
-    });
-
-    const pivotScreenX = ship.x + ship.width / 2;
-    const pivotScreenY = Math.max(-40, waterLineScreenY);
-    const hookScreenY = hook.worldY - cameraScrollY;
-
-    ctx.save();
-    ctx.strokeStyle = '#caf0f8';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(pivotScreenX, pivotScreenY);
-    ctx.lineTo(hook.x, hookScreenY);
-    ctx.stroke();
-
-    if (isFishing) {
-      const hookLight = ctx.createRadialGradient(hook.x, hookScreenY, 4, hook.x, hookScreenY, 62);
-      hookLight.addColorStop(0, "rgba(144, 224, 239, 0.28)");
-      hookLight.addColorStop(1, "rgba(144, 224, 239, 0)");
-      ctx.fillStyle = hookLight;
-      ctx.beginPath();
-      ctx.arc(hook.x, hookScreenY, 62, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.font = "23px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("🪝", hook.x, hookScreenY);
-    ctx.restore();
-
-    hook.caughtItems.forEach((cItem, idx) => {
-      drawGlowingEmoji(
-        cItem.type.emoji,
-        hook.x + ((idx % 3) * 14 - 14),
-        hookScreenY + 16 + Math.floor(idx / 3) * 14,
-        18,
-        cItem.type.glow,
-        idx
-      );
-    });
-
-    if (explosionEffect) {
-      ctx.save();
-      ctx.shadowColor = "#ff4d6d";
-      ctx.shadowBlur = 22;
-      ctx.font = "46px Arial";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("💥", explosionEffect.x, explosionEffect.screenY);
-      ctx.restore();
-    }
-  }
-
-  function gameLoop() {
-    update();
-    draw();
-    requestAnimationFrame(gameLoop);
-  }
-
-  updateUI();
-  gameLoop();
-</script>
-
-</body>
-</html>
+    ctx.shadowBlur = 
