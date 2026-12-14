@@ -564,10 +564,20 @@
 
   function getStartParam() {
     if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
-      return tg.initDataUnsafe.start_param;
+      return String(tg.initDataUnsafe.start_param).trim();
+    }
+    if (tg && tg.initData) {
+      const paramsFromInit = new URLSearchParams(tg.initData);
+      const sp = paramsFromInit.get("start_param");
+      if (sp) return String(sp).trim();
     }
     const urlParams = new URLSearchParams(window.location.search);
-    return urlParams.get("tgWebAppStartParam") || urlParams.get("startapp") || "";
+    return String(
+      urlParams.get("tgWebAppStartParam") ||
+      urlParams.get("startapp") ||
+      urlParams.get("start") ||
+      ""
+    ).trim();
   }
 
   function getAudioContext() {
@@ -957,8 +967,8 @@
           totalAdViewsAllTime = resp.data.player.ads_watched;
           localStorage.setItem("dd_total_ads", String(totalAdViewsAllTime));
         }
-        if (typeof resp.data.player.referral_count === "number") {
-          referralCount = resp.data.player.referral_count;
+        if (typeof resp.data.player.referrals_count === "number") {
+          referralCount = resp.data.player.referrals_count;
           localStorage.setItem("dd_ref_count", String(referralCount));
         }
         updateUI();
@@ -1005,8 +1015,8 @@
         level = Math.max(level, Math.min(MAX_LEVEL, p.level));
         localStorage.setItem("dd_level", String(level));
       }
-      if (typeof p.referral_count === "number") {
-        referralCount = p.referral_count;
+      if (typeof p.referrals_count === "number") {
+        referralCount = p.referrals_count;
         localStorage.setItem("dd_ref_count", String(referralCount));
       }
       if (typeof p.ads_watched === "number") {
