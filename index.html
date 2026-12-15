@@ -116,16 +116,17 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: flex-end;
-      gap: 4px;
-      max-width: 72%;
+      gap: 5px;
+      max-width: 74%;
       z-index: 15;
     }
 
     .icon-btn {
+      position: relative;
       background: rgba(3, 12, 24, 0.88);
       border: 1px solid rgba(144, 224, 239, 0.45);
       color: #fff;
-      padding: 5px 6px;
+      padding: 5px 7px;
       border-radius: 10px;
       font-size: 10px;
       font-weight: bold;
@@ -137,6 +138,25 @@
     .withdraw-icon-btn {
       border-color: #ffb703;
       color: #ffd166;
+    }
+
+    /* نقطة التنبيه النابضة على أزرار المكافآت الجاهزة */
+    .notif-dot {
+      position: absolute;
+      top: -4px;
+      left: -4px;
+      width: 10px;
+      height: 10px;
+      background: #ffb703;
+      border: 1.5px solid #041122;
+      border-radius: 50%;
+      box-shadow: 0 0 8px #ffb703;
+      display: none;
+      animation: pulseDot 1.2s infinite ease-in-out;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.75; }
     }
 
     #hint-bar {
@@ -152,6 +172,64 @@
       pointer-events: none;
       white-space: nowrap;
       z-index: 12;
+    }
+
+    /* بطاقة الترحيب لأول دخول */
+    #welcome-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 10, 22, 0.88);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .welcome-card {
+      width: 100%;
+      max-width: 380px;
+      background: linear-gradient(160deg, #0b2948 0%, #06172b 100%);
+      border: 2px solid #ffb703;
+      border-radius: 20px;
+      padding: 18px 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85);
+      text-align: center;
+    }
+    .welcome-icon {
+      font-size: 46px;
+      margin-bottom: 6px;
+    }
+    .welcome-title {
+      font-size: 18px;
+      font-weight: bold;
+      color: #ffd166;
+      margin-bottom: 6px;
+    }
+    .welcome-desc {
+      font-size: 12px;
+      color: #caf0f8;
+      line-height: 1.55;
+      margin-bottom: 12px;
+    }
+    .welcome-gift-box {
+      background: rgba(255, 183, 3, 0.14);
+      border: 1px dashed #ffb703;
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      font-weight: bold;
+      color: #ffe066;
+    }
+    .welcome-start-btn {
+      width: 100%;
+      background: linear-gradient(90deg, #ffb703, #fb8500);
+      color: #1a1200;
+      padding: 14px;
+      font-size: 15px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(255, 183, 3, 0.45);
     }
 
     .overlay-modal {
@@ -326,16 +404,24 @@
 
     .shoot-btn {
       width: 100%;
-      background: #ffb703;
+      background: linear-gradient(90deg, #ffb703, #fca311);
       color: #1a1200;
-      padding: 12px;
+      padding: 13px;
       font-size: 14px;
-      box-shadow: 0 3px 10px rgba(255,183,3,0.3);
+      box-shadow: 0 3px 12px rgba(255,183,3,0.38);
+    }
+    .shoot-btn.ready-glow {
+      animation: readyPulse 1.8s infinite ease-in-out;
+    }
+    @keyframes readyPulse {
+      0%, 100% { box-shadow: 0 3px 12px rgba(255,183,3,0.35); }
+      50% { box-shadow: 0 4px 20px rgba(255,183,3,0.75); }
     }
     .shoot-btn:disabled {
       background: #485869;
       color: #c7d2fe;
       box-shadow: none;
+      animation: none;
     }
     .shop-btn {
       flex: 1;
@@ -404,6 +490,22 @@
 <body>
 
 <div id="game-container">
+  <!-- نافذة الترحيب لأول دخول -->
+  <div id="welcome-overlay">
+    <div class="welcome-card">
+      <div class="welcome-icon">🚢⚓💎</div>
+      <div class="welcome-title">أهلاً بك في سفينة الأعماق!</div>
+      <div class="welcome-desc">
+        حرّك إصبعك يميناً ويساراً لتوجيه الصنارة في أعماق البحر، اجمع الكنوز والجواهر، وطوّر سفينتك للوصول للمستوى 50!
+      </div>
+      <div class="welcome-gift-box">
+        🎁 هديتك الترحيبية جاهزة:<br>
+        +100 توكن مجاني + 5 غطسات فورية!
+      </div>
+      <button class="welcome-start-btn" onclick="claimWelcomeAndDive()">⚓ ابدأ أول غطسة الآن!</button>
+    </div>
+  </div>
+
   <header>
     <div class="stats-grid">
       <div class="stat-badge">💰 التوكن: <span id="tokens">0</span></div>
@@ -425,8 +527,14 @@
     <div id="depth-indicator">📏 العمق: <span id="current-depth-m">0</span>m</div>
     <div class="top-right-btns">
       <button class="icon-btn withdraw-icon-btn" onclick="toggleWithdrawModal()">💸 سحب</button>
-      <button class="icon-btn" onclick="toggleCheckinModal()">📅 اليومي</button>
-      <button class="icon-btn" onclick="toggleQuestsModal()">🎯 المهام</button>
+      <button class="icon-btn" onclick="toggleCheckinModal()">
+        <span class="notif-dot" id="checkin-notif-dot"></span>
+        📅 اليومي
+      </button>
+      <button class="icon-btn" onclick="toggleQuestsModal()">
+        <span class="notif-dot" id="quests-notif-dot"></span>
+        🎯 المهام
+      </button>
       <button class="icon-btn" onclick="toggleDexModal()">📜 الكنوز</button>
       <button class="icon-btn share-icon-btn" onclick="toggleShareModal()" title="مشاركة البوت ودعوة الأصدقاء">📤 دعوة</button>
       <button class="icon-btn" id="sound-toggle" onclick="toggleSound()" title="تشغيل/كتم الصوت">🔊</button>
@@ -515,7 +623,7 @@
   </div>
 
   <div class="controls">
-    <button class="shoot-btn" id="shootBtn" onclick="launchHook()">⚓ أنزل الصنارة (محاولة واحدة)</button>
+    <button class="shoot-btn ready-glow" id="shootBtn" onclick="launchHook()">⚓ أنزل الصنارة (محاولة واحدة)</button>
     <div class="btn-row">
       <button class="shop-btn" id="capBtn" onclick="buyCatchCapacity()">+1 كنز سعة<br>(10 توكن)</button>
       <button class="shop-btn" id="lenBtn" onclick="buyLineLength()">+3m طول صنارة<br>(10 توكن)</button>
@@ -546,7 +654,8 @@
   const MIN_WITHDRAW_TOKENS = 25000;
   const MIN_WITHDRAW_LEVEL = 20;
   const MIN_WITHDRAW_REFERRALS = 15;
-  const MIN_WITHDRAW_ADS = 40;
+  const MIN_ADS_FOR_WITHDRAW = 40;
+  const WELCOME_BONUS_TOKENS = 100;
 
   let soundEnabled = localStorage.getItem("dd_sound") !== "false";
   let audioCtx = null;
@@ -848,6 +957,7 @@
   let totalDivesAllTime = Number(localStorage.getItem("dd_total_dives") || 0);
   let claimedPermQuestIds = JSON.parse(localStorage.getItem("dd_claimed_perm_quests") || "[]");
   let discoveredEmojis = JSON.parse(localStorage.getItem("dd_dex") || "[]");
+  let welcomeClaimed = localStorage.getItem("dd_welcome_claimed") === "true";
 
   let checkinStreakDay = Number(localStorage.getItem("dd_checkin_streak_day") || 1);
   if (checkinStreakDay < 1 || checkinStreakDay > 7) checkinStreakDay = 1;
@@ -922,6 +1032,31 @@
   if (!todayCheckinReward || todayCheckinReward.day !== checkinStreakDay) {
     todayCheckinReward = generateRewardForStreakDay(checkinStreakDay);
     localStorage.setItem("dd_today_checkin_reward", JSON.stringify(todayCheckinReward));
+  }
+
+  // عرض نافذة الترحيب للاعب الجديد لأول مرة
+  function checkAndShowWelcomeOnboarding() {
+    if (!welcomeClaimed && totalDivesAllTime === 0) {
+      document.getElementById("welcome-overlay").style.display = "flex";
+    }
+  }
+
+  function claimWelcomeAndDive() {
+    getAudioContext();
+    if (!welcomeClaimed) {
+      welcomeClaimed = true;
+      localStorage.setItem("dd_welcome_claimed", "true");
+      tokens += WELCOME_BONUS_TOKENS;
+      playTokenGainSound();
+      saveData(true);
+    }
+    document.getElementById("welcome-overlay").style.display = "none";
+    showAlert(`🎁 مبروك +${WELCOME_BONUS_TOKENS} توكن ترحيبي! هيا نصطاد الكنوز!`);
+    setTimeout(() => {
+      if (hook.state === "idle" && attempts > 0) {
+        launchHook();
+      }
+    }, 350);
   }
 
   // ==================== تكامل السيرفر الخلفي (Backend API) ====================
@@ -1080,9 +1215,9 @@
       tokens < MIN_WITHDRAW_TOKENS ||
       level < MIN_WITHDRAW_LEVEL ||
       referralCount < MIN_WITHDRAW_REFERRALS ||
-      totalAdViewsAllTime < MIN_WITHDRAW_ADS
+      totalAdViewsAllTime < MIN_ADS_FOR_WITHDRAW
     ) {
-      statusEl.innerText = `❌ لم تستوفِ شروط السحب بعد (${MIN_WITHDRAW_TOKENS.toLocaleString()} توكن، مستوى ${MIN_WITHDRAW_LEVEL}+، ${MIN_WITHDRAW_REFERRALS}+ إحالة، ${MIN_WITHDRAW_ADS}+ إعلان).`;
+      statusEl.innerText = `❌ لم تستوفِ شروط السحب بعد (${MIN_WITHDRAW_TOKENS.toLocaleString()} توكن، مستوى ${MIN_WITHDRAW_LEVEL}+، ${MIN_WITHDRAW_REFERRALS}+ إحالة، ${MIN_ADS_FOR_WITHDRAW}+ إعلان).`;
       return;
     }
 
@@ -1469,9 +1604,13 @@
     jellies = [];
     sharks = [];
 
+    const isBeginnerDive = totalDivesAllTime < 2;
     const available = treasureCatalog.filter(t => level >= t.minLvl);
-    const totalToSpawn = Math.max(catchCapacity + 6, 12 + Math.min(level * 2, 20));
-    const minWorldY = REST_WORLD_Y + 45;
+    const totalToSpawn = isBeginnerDive
+      ? Math.max(catchCapacity + 10, 18)
+      : Math.max(catchCapacity + 6, 12 + Math.min(level * 2, 20));
+
+    const minWorldY = REST_WORLD_Y + (isBeginnerDive ? 32 : 45);
     const maxWorldY = Math.max(minWorldY + 120, getMaxWorldHookY() - 22);
     const spanY = maxWorldY - minWorldY;
 
@@ -1486,11 +1625,14 @@
         x: 34 + Math.random() * Math.max(40, canvas.width - 68),
         worldY: objWorldY,
         type: chosen,
-        size: 25,
-        speedX: (Math.random() - 0.5) * 0.55,
+        size: 26,
+        speedX: (Math.random() - 0.5) * 0.5,
         revealed: false
       });
     }
+
+    // أول غطستين للاعب الجديد آمنتان تماماً بدون ألغام أو قناديل أو قروش
+    if (isBeginnerDive) return;
 
     if (Math.random() < 0.55) {
       const bombCount = (level >= 6 && Math.random() < 0.4) ? 2 : 1;
@@ -1570,9 +1712,13 @@
     hook.state = "down";
     cameraScrollY = 0;
     hook.caughtItems = [];
-    document.getElementById("shootBtn").disabled = true;
-    document.getElementById("shootBtn").innerText = "🎮 الصنارة تهبط في الأعماق — وجّه بإصبعك...";
-    document.getElementById("hint-bar").innerText = "📜 تفادَ الألغام والقناديل والقروش واجمع الكنوز";
+    const shootBtn = document.getElementById("shootBtn");
+    shootBtn.disabled = true;
+    shootBtn.classList.remove("ready-glow");
+    shootBtn.innerText = "🎮 الصنارة تهبط في الأعماق — وجّه بإصبعك...";
+    document.getElementById("hint-bar").innerText = totalDivesAllTime < 2
+      ? "💎 غطسة ترحيبية آمنة — حرّك إصبعك يميناً ويساراً لجمع الكنوز!"
+      : "📜 تفادَ الألغام والقناديل والقروش واجمع الكنوز";
   }
 
   function buyCatchCapacity() {
@@ -1699,6 +1845,25 @@
     }
   }
 
+  function updateNotificationDots() {
+    const checkinDot = document.getElementById("checkin-notif-dot");
+    if (checkinDot) {
+      const hasDailyCheckin = lastCheckinClaimDay !== getTodayKey();
+      checkinDot.style.display = hasDailyCheckin ? "block" : "none";
+    }
+
+    const questsDot = document.getElementById("quests-notif-dot");
+    if (questsDot) {
+      const hasReadyDaily = todayDailyQuests.some(
+        q => !claimedDailyQuestIds.includes(q.id) && q.getCurrent() >= q.target
+      );
+      const hasReadyPerm = PERMANENT_QUESTS.some(
+        q => !claimedPermQuestIds.includes(q.id) && q.getCurrent() >= q.target
+      );
+      questsDot.style.display = (hasReadyDaily || hasReadyPerm) ? "block" : "none";
+    }
+  }
+
   function updateUI() {
     const remainingAds = Math.max(0, MAX_DAILY_ADS - adsWatchedToday);
     document.getElementById("sound-toggle").innerText = soundEnabled ? "🔊" : "🔇";
@@ -1735,10 +1900,16 @@
     const shootBtn = document.getElementById("shootBtn");
     if (hook.state === "idle") {
       shootBtn.disabled = attempts <= 0;
-      shootBtn.innerText = attempts > 0
-        ? `⚓ أنزل الصنارة (متبقي ${attempts} محاولات)`
-        : "🚫 نفدت المحاولات — شاهد إعلاناً (+2 محاولات)";
+      if (attempts > 0) {
+        shootBtn.classList.add("ready-glow");
+        shootBtn.innerText = `⚓ أنزل الصنارة (متبقي ${attempts} محاولات)`;
+      } else {
+        shootBtn.classList.remove("ready-glow");
+        shootBtn.innerText = "🚫 نفدت المحاولات — شاهد إعلاناً (+2 محاولات)";
+      }
     }
+
+    updateNotificationDots();
   }
 
   function resetRoundUI() {
@@ -1750,7 +1921,7 @@
 
   function revealObjectsAtDepth(currentWorldY) {
     items.forEach(item => {
-      if (!item.revealed && currentWorldY >= item.worldY - 42) {
+      if (!item.revealed && currentWorldY >= item.worldY - 46) {
         item.revealed = true;
       }
     });
@@ -1956,7 +2127,7 @@
         const item = items[i];
         if (!item.revealed) continue;
         const dist = Math.hypot(hook.x - item.x, hook.worldY - item.worldY);
-        if (dist < 25) {
+        if (dist < 26) {
           hook.caughtItems.push(item);
           playCatchSound();
           items.splice(i, 1);
@@ -2169,6 +2340,7 @@
 
   updateReferralUI();
   updateUI();
+  checkAndShowWelcomeOnboarding();
   gameLoop();
   authenticateWithBackend();
 </script>
