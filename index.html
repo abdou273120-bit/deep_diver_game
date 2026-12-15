@@ -140,7 +140,6 @@
       color: #ffd166;
     }
 
-    /* نقطة التنبيه النابضة على أزرار المكافآت الجاهزة */
     .notif-dot {
       position: absolute;
       top: -4px;
@@ -174,8 +173,8 @@
       z-index: 12;
     }
 
-    /* بطاقة الترحيب لأول دخول */
-    #welcome-overlay {
+    /* بطاقة الترحيب لأول دخول وبطاقة العودة في الأيام الأخرى */
+    .entry-overlay {
       position: absolute;
       inset: 0;
       background: rgba(2, 10, 22, 0.88);
@@ -196,6 +195,9 @@
       box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85);
       text-align: center;
     }
+    .welcome-card.returning-card {
+      border-color: #2ec4b6;
+    }
     .welcome-icon {
       font-size: 46px;
       margin-bottom: 6px;
@@ -205,6 +207,9 @@
       font-weight: bold;
       color: #ffd166;
       margin-bottom: 6px;
+    }
+    .returning-card .welcome-title {
+      color: #72efdd;
     }
     .welcome-desc {
       font-size: 12px;
@@ -221,6 +226,12 @@
       font-size: 13px;
       font-weight: bold;
       color: #ffe066;
+      line-height: 1.5;
+    }
+    .returning-card .welcome-gift-box {
+      background: rgba(46, 196, 182, 0.14);
+      border-color: #2ec4b6;
+      color: #99f6e4;
     }
     .welcome-start-btn {
       width: 100%;
@@ -230,6 +241,21 @@
       font-size: 15px;
       border-radius: 14px;
       box-shadow: 0 4px 16px rgba(255, 183, 3, 0.45);
+    }
+    .returning-start-btn {
+      background: linear-gradient(90deg, #2ec4b6, #00b4d8);
+      color: #041f1c;
+      box-shadow: 0 4px 16px rgba(46, 196, 182, 0.4);
+      margin-bottom: 8px;
+    }
+    .secondary-close-btn {
+      width: 100%;
+      background: rgba(13, 39, 68, 0.9);
+      color: #caf0f8;
+      border: 1px solid rgba(144, 224, 239, 0.35);
+      padding: 10px;
+      font-size: 12px;
+      border-radius: 12px;
     }
 
     .overlay-modal {
@@ -491,7 +517,7 @@
 
 <div id="game-container">
   <!-- نافذة الترحيب لأول دخول -->
-  <div id="welcome-overlay">
+  <div id="welcome-overlay" class="entry-overlay">
     <div class="welcome-card">
       <div class="welcome-icon">🚢⚓💎</div>
       <div class="welcome-title">أهلاً بك في سفينة الأعماق!</div>
@@ -503,6 +529,19 @@
         +100 توكن مجاني + 5 غطسات فورية!
       </div>
       <button class="welcome-start-btn" onclick="claimWelcomeAndDive()">⚓ ابدأ أول غطسة الآن!</button>
+    </div>
+  </div>
+
+  <!-- نافذة العودة للاعبين الذين يرجعون في أيام أخرى -->
+  <div id="returning-overlay" class="entry-overlay">
+    <div class="welcome-card returning-card">
+      <div class="welcome-icon">🌊🎯📺</div>
+      <div class="welcome-title">أهلاً بك مرة أخرى!</div>
+      <div class="welcome-gift-box">
+        أهلاً بك مرة أخرى! لقد فزت بـ 5 محاولات مجانية ويمكنك مشاهدة الإعلانات من أجل محاولات أكثر.
+      </div>
+      <button class="welcome-start-btn returning-start-btn" onclick="closeReturningAndDive()">⚓ انزل الصنارة الآن</button>
+      <button class="secondary-close-btn" onclick="closeReturningOverlay()">متابعة اللعب</button>
     </div>
   </div>
 
@@ -967,6 +1006,7 @@
   let savedDay = localStorage.getItem("dd_day");
   let attempts = Number(localStorage.getItem("dd_attempts") ?? FREE_DAILY_ATTEMPTS);
   let adsWatchedToday = Number(localStorage.getItem("dd_ads_today") || 0);
+  let isNewDayReturn = false;
 
   if (savedDay !== getTodayKey()) {
     if (lastCheckinClaimDay === savedDay) {
@@ -976,6 +1016,7 @@
     todayCheckinReward = null;
     localStorage.removeItem("dd_today_checkin_reward");
 
+    const hadPreviousVisit = Boolean(savedDay);
     savedDay = getTodayKey();
     attempts = Math.max(attempts, FREE_DAILY_ATTEMPTS);
     adsWatchedToday = 0;
@@ -984,6 +1025,10 @@
     dailyAdsCount = 0;
     dailyUpgrades = 0;
     claimedDailyQuestIds = [];
+
+    if (hadPreviousVisit && welcomeClaimed) {
+      isNewDayReturn = true;
+    }
 
     localStorage.setItem("dd_day", savedDay);
     localStorage.setItem("dd_attempts", String(attempts));
@@ -1034,10 +1079,15 @@
     localStorage.setItem("dd_today_checkin_reward", JSON.stringify(todayCheckinReward));
   }
 
-  // عرض نافذة الترحيب للاعب الجديد لأول مرة
-  function checkAndShowWelcomeOnboarding() {
+  function checkAndShowEntryOverlays() {
     if (!welcomeClaimed && totalDivesAllTime === 0) {
       document.getElementById("welcome-overlay").style.display = "flex";
+      return;
+    }
+    const shownTodayKey = `dd_returning_shown_${getTodayKey()}`;
+    if (isNewDayReturn && !localStorage.getItem(shownTodayKey)) {
+      localStorage.setItem(shownTodayKey, "true");
+      document.getElementById("returning-overlay").style.display = "flex";
     }
   }
 
@@ -1057,6 +1107,21 @@
         launchHook();
       }
     }, 350);
+  }
+
+  function closeReturningOverlay() {
+    getAudioContext();
+    document.getElementById("returning-overlay").style.display = "none";
+  }
+
+  function closeReturningAndDive() {
+    getAudioContext();
+    document.getElementById("returning-overlay").style.display = "none";
+    setTimeout(() => {
+      if (hook.state === "idle" && attempts > 0) {
+        launchHook();
+      }
+    }, 250);
   }
 
   // ==================== تكامل السيرفر الخلفي (Backend API) ====================
@@ -1631,7 +1696,6 @@
       });
     }
 
-    // أول غطستين للاعب الجديد آمنتان تماماً بدون ألغام أو قناديل أو قروش
     if (isBeginnerDive) return;
 
     if (Math.random() < 0.55) {
@@ -2340,7 +2404,7 @@
 
   updateReferralUI();
   updateUI();
-  checkAndShowWelcomeOnboarding();
+  checkAndShowEntryOverlays();
   gameLoop();
   authenticateWithBackend();
 </script>
