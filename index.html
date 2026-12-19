@@ -117,7 +117,7 @@
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: 5px;
-      max-width: 74%;
+      max-width: 78%;
       z-index: 15;
     }
 
@@ -138,6 +138,10 @@
     .withdraw-icon-btn {
       border-color: #ffb703;
       color: #ffd166;
+    }
+    .guide-icon-btn {
+      border-color: #38bdf8;
+      color: #bae6fd;
     }
 
     .notif-dot {
@@ -279,6 +283,37 @@
       border-bottom: 1px solid rgba(144, 224, 239, 0.25);
       padding-bottom: 6px;
     }
+    .guide-section {
+      background: rgba(13, 39, 68, 0.88);
+      border: 1px solid rgba(144, 224, 239, 0.25);
+      border-radius: 12px;
+      padding: 10px;
+      margin-bottom: 8px;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #e0f2fe;
+    }
+    .guide-section h4 {
+      margin: 0 0 5px 0;
+      font-size: 12px;
+      color: #ffd166;
+    }
+    .guide-section ul {
+      margin: 0;
+      padding-right: 16px;
+    }
+    .guide-section li {
+      margin-bottom: 3px;
+    }
+    .guide-highlight {
+      color: #72efdd;
+      font-weight: bold;
+    }
+    .guide-danger {
+      color: #ff758f;
+      font-weight: bold;
+    }
+
     .share-options-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -538,7 +573,7 @@
       <div class="welcome-icon">🌊🎯📺</div>
       <div class="welcome-title">أهلاً بك مرة أخرى!</div>
       <div class="welcome-gift-box">
-        أهلاً بك مرة أخرى! لقد فزت بـ 5 محاولات مجانية ويمكنك مشاهدة الإعلانات من أجل محاولات أكثر.
+        أهلاً بك مرة أخرى! لقد فزت بـ 5 محاولات مجانية ويمكنك مشاهدة الإعلانات أو دعوة الأصدقاء (+3 محاولات لكل إحالة مؤكدة) من أجل محاولات أكثر.
       </div>
       <button class="welcome-start-btn returning-start-btn" onclick="closeReturningAndDive()">⚓ انزل الصنارة الآن</button>
       <button class="secondary-close-btn" onclick="closeReturningOverlay()">متابعة اللعب</button>
@@ -565,6 +600,7 @@
     <canvas id="gameCanvas"></canvas>
     <div id="depth-indicator">📏 العمق: <span id="current-depth-m">0</span>m</div>
     <div class="top-right-btns">
+      <button class="icon-btn guide-icon-btn" onclick="toggleGuideModal()" title="دليل الاستعمال">📖 الدليل</button>
       <button class="icon-btn withdraw-icon-btn" onclick="toggleWithdrawModal()">💸 سحب</button>
       <button class="icon-btn" onclick="toggleCheckinModal()">
         <span class="notif-dot" id="checkin-notif-dot"></span>
@@ -581,6 +617,81 @@
     <div id="catch-alert"></div>
     <div id="hint-bar">🚢 لديك 5 محاولات مجانية يومياً — اضغط "أنزل الصنارة" للغوص</div>
 
+    <!-- نافذة دليل الاستعمال الشامل -->
+    <div id="guide-modal" class="overlay-modal">
+      <div class="modal-header">
+        <strong>📖 دليل استعمال لعبة صياد الكنوز</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+      </div>
+
+      <div class="guide-section">
+        <h4>🎮 1. طريقة اللعب والتحكم</h4>
+        <ul>
+          <li>اضغط على زر <span class="guide-highlight">"أنزل الصنارة"</span> لبدء الغطسة (تستهلك محاولة واحدة).</li>
+          <li>حرّك إصبعك يميناً ويساراً على الشاشة لتوجيه الصنارة نحو الكنوز.</li>
+          <li>تصعد الصنارة تلقائياً عندما تصل لأقصى عمق أو تمتلئ سعة الصيد.</li>
+          <li>تُضاف قيمة الكنوز إلى رصيدك من <strong>التوكن</strong> فور عودة الصنارة للسفينة.</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <h4>⚠️ 2. مخاطر الأعماق (تفادَها!)</h4>
+        <ul>
+          <li><span class="guide-danger">💣 اللغم البحري:</span> ينفجر ويضيّع كل كنوز الجولة الحالية فوراً.</li>
+          <li><span class="guide-danger">🦈 قرش الأعماق:</span> يظهر من المستوى 4 فما فوق وينهـي الغطسة بضياع الكنوز.</li>
+          <li><span class="guide-danger">🪼 قنديل البحر:</span> يظهر من المستوى 2 فما فوق، يُسقط الكنوز ويجبر الصنارة على الصعود.</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <h4>🎯 3. طرق زيادة المحاولات</h4>
+        <ul>
+          <li><span class="guide-highlight">المحاولات اليومية المجانية:</span> تحصل يومياً على <strong>5 محاولات</strong> مجانية.</li>
+          <li><span class="guide-highlight">مشاهدة الإعلانات:</span> كل إعلان يمنحك <strong>+2 محاولات</strong> (بحد أقصى <strong>10 إعلانات يومياً</strong>).</li>
+          <li><span class="guide-highlight">دعوة الأصدقاء (الإحالات):</span> كل إحالة مؤكدة تمنحك <strong>+3 محاولات</strong> إضافية فوراً.</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <h4>🤝 4. شروط احتساب الإحالة</h4>
+        <ul>
+          <li>انسخ رابط دعوتك من زر <span class="guide-highlight">"📤 دعوة"</span> وشاركه مع أصدقائك.</li>
+          <li>لا تُحتسب الإحالة بمجرد الضغط على الرابط فقط.</li>
+          <li>تُحتسب الإحالة رسمياً عندما <strong>يدخل الصديق عبر رابطك ويشاهد إعلاناً واحداً على الأقل</strong>، وحينها تُضاف لك <strong>+3 محاولات</strong> وتُحسب ضمن شروط السحب.</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <h4>⬆️ 5. الترقيات والمستويات (حتى 50)</h4>
+        <ul>
+          <li><strong>+1 كنز سعة:</strong> يزيد عدد الكنوز التي تقدر تحملها الصنارة في كل غطسة.</li>
+          <li><strong>+3m طول صنارة:</strong> يسمح للصنارة بالغوص أعمق للوصول لكنوز أغلى.</li>
+          <li><strong>رفع المستوى:</strong> يرفع أقصى عمق متاح للبحر ويفتح كنوزاً نادرة (حتى <strong>المستوى 50</strong>).</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <h4>🎁 6. المهام، التسجيل اليومي، وسجل الكنوز</h4>
+        <ul>
+          <li><strong>📅 التسجيل اليومي:</strong> دورة 7 أيام متتالية؛ من اليوم 1 إلى 6 مكافأة عشوائية (توكن أو محاولات)، واليوم 7 توكن + محاولات معاً.</li>
+          <li><strong>🎯 المهام اليومية:</strong> 5 مهام تتجدد يومياً بمكافآت توكن.</li>
+          <li><strong>♾️ المهام الدائمة:</strong> 10 مهام ثابتة تمنحك توكن عند بلوغ أهداف المستوى والصيد والغطسات.</li>
+          <li><strong>📜 سجل الكنوز:</strong> 54 نوعاً من الكنوز والأسماك، اكتشافها يضيف لرصيدك وتقدّمك.</li>
+        </ul>
+      </div>
+
+      <div class="guide-section">
+        <h4>💸 7. الربح وشروط السحب (USDT - BEP20)</h4>
+        <ul>
+          <li>الحد الأدنى للسحب: <strong>25,000 توكن (1 USDT)</strong>.</li>
+          <li>المستوى المطلوب: <strong>المستوى 20 أو أعلى</strong>.</li>
+          <li>الإحالات المؤكدة: <strong>15 إحالة على الأقل</strong>.</li>
+          <li>مشاهدات الإعلانات: <strong>40 إعلاناً إجمالياً على الأقل</strong>.</li>
+          <li>السحب يتم عبر عنوان محفظة <strong>USDT (شبكة BEP20)</strong> يبدأ بـ <code>0x</code>.</li>
+        </ul>
+      </div>
+    </div>
+
     <div id="withdraw-modal" class="overlay-modal">
       <div class="modal-header">
         <strong>💸 سحب الأرباح (USDT - BEP20)</strong>
@@ -596,7 +707,7 @@
           <strong>20+ (حالي: <span id="wd-level">1</span>)</strong>
         </div>
         <div class="withdraw-req-row">
-          <span>الإحالات المطلوبة:</span>
+          <span>الإحالات المؤكدة:</span>
           <strong>15+ (حالي: <span id="wd-refs">0</span>)</strong>
         </div>
         <div class="withdraw-req-row">
@@ -614,6 +725,9 @@
       <div class="modal-header">
         <strong>📤 دعوة ومشاركة اللعبة</strong>
         <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+      </div>
+      <div style="font-size:11px; color:#ffd166; background:rgba(255,183,3,0.12); border:1px dashed #ffb703; border-radius:10px; padding:7px 8px; margin-bottom:8px; line-height:1.5;">
+        🎯 اربح <strong>+3 محاولات</strong> عن كل صديق يدخل عبر رابطك ويشاهد إعلاناً واحداً على الأقل!
       </div>
       <div style="font-size:11px; color:#90e0ef; margin-bottom:6px;">
         إحالاتك المؤكدة: <strong id="modal-ref-count">0</strong> • رابط دعوتك الخاص:
@@ -671,7 +785,7 @@
 
     <!-- موضع الإعلان داخل لوحة التحكم للحصول على محاولات إضافية -->
     <div class="ad-zone" id="adsgram-reward-slot">
-      <div class="ad-caption">مكافأة إعلان داخل اللعبة: +2 محاولة إنزال صنارة</div>
+      <div class="ad-caption">طرق زيادة المحاولات: إعلان (+2 محاولات) • إحالة مؤكدة (+3 محاولات)</div>
       <button class="ad-btn" id="adBtn" onclick="watchAdForAttempts()">📺 شاهد إعلان (+2 محاولات | متبقي <span id="ad-count-btn">10</span>/10 اليوم)</button>
     </div>
   </div>
@@ -695,14 +809,32 @@
   const MIN_WITHDRAW_REFERRALS = 15;
   const MIN_ADS_FOR_WITHDRAW = 40;
   const WELCOME_BONUS_TOKENS = 100;
+  const ATTEMPTS_PER_REFERRAL = 3;
 
   let soundEnabled = localStorage.getItem("dd_sound") !== "false";
   let audioCtx = null;
 
   let referralCount = Number(localStorage.getItem("dd_ref_count") || 0);
+  let rewardedRefCount = Number(localStorage.getItem("dd_rewarded_ref_count") ?? referralCount);
   let totalAdViewsAllTime = Number(localStorage.getItem("dd_total_ads") || 0);
   let isBackendAuthenticated = false;
   let lastDebugAlertShown = false;
+
+  function applyReferralAttemptRewards(serverRefCount) {
+    const validServerCount = Math.max(0, Number(serverRefCount) || 0);
+    if (validServerCount > rewardedRefCount) {
+      const newRefs = validServerCount - rewardedRefCount;
+      const bonusAttempts = newRefs * ATTEMPTS_PER_REFERRAL;
+      attempts += bonusAttempts;
+      rewardedRefCount = validServerCount;
+      localStorage.setItem("dd_rewarded_ref_count", String(rewardedRefCount));
+      localStorage.setItem("dd_attempts", String(attempts));
+      playTokenGainSound();
+      showAlert(`🤝 تم تأكيد ${newRefs} إحالة جديدة! حصلت على +${bonusAttempts} محاولات إنزال صنارة`);
+    }
+    referralCount = validServerCount;
+    localStorage.setItem("dd_ref_count", String(referralCount));
+  }
 
   function showDebugOnce(msg) {
     if (lastDebugAlertShown) return;
@@ -1168,11 +1300,11 @@
           localStorage.setItem("dd_total_ads", String(totalAdViewsAllTime));
         }
         if (typeof resp.data.player.referrals_count === "number") {
-          referralCount = resp.data.player.referrals_count;
-          localStorage.setItem("dd_ref_count", String(referralCount));
+          applyReferralAttemptRewards(resp.data.player.referrals_count);
         }
         updateUI();
         updateWithdrawModalUI();
+        updateReferralUI();
       } else {
         const errText = (resp.data && (resp.data.error || resp.data.message)) || "خطأ في المزامنة";
         showDebugOnce(`❌ مزامنة [${resp.status}]: ${errText}`);
@@ -1216,8 +1348,7 @@
         localStorage.setItem("dd_level", String(level));
       }
       if (typeof p.referrals_count === "number") {
-        referralCount = p.referrals_count;
-        localStorage.setItem("dd_ref_count", String(referralCount));
+        applyReferralAttemptRewards(p.referrals_count);
       }
       if (typeof p.ads_watched === "number") {
         totalAdViewsAllTime = Math.max(totalAdViewsAllTime, p.ads_watched);
@@ -1245,6 +1376,13 @@
     const refLinkBox = document.getElementById("referral-link-box");
     if (refCountEl) refCountEl.innerText = referralCount;
     if (refLinkBox) refLinkBox.innerText = inviteUrl;
+  }
+
+  function toggleGuideModal() {
+    const modal = document.getElementById("guide-modal");
+    const willOpen = modal.style.display !== "flex";
+    closeAllModals();
+    modal.style.display = willOpen ? "flex" : "none";
   }
 
   function toggleWithdrawModal() {
@@ -1488,6 +1626,7 @@
   initBubbles();
 
   function closeAllModals() {
+    document.getElementById("guide-modal").style.display = "none";
     document.getElementById("withdraw-modal").style.display = "none";
     document.getElementById("share-modal").style.display = "none";
     document.getElementById("dex-modal").style.display = "none";
@@ -1764,7 +1903,7 @@
     if (hook.state !== "idle") return;
 
     if (attempts <= 0) {
-      showAlert("🚫 نفدت محاولاتك! شاهد إعلاناً للحصول على +2 محاولات", true);
+      showAlert("🚫 نفدت محاولاتك! شاهد إعلاناً (+2) أو ادعُ صديقاً (+3) لزيادة المحاولات", true);
       return;
     }
 
@@ -1841,7 +1980,7 @@
     if (isAdLoading) return;
 
     if (adsWatchedToday >= MAX_DAILY_ADS) {
-      showAlert("وصلت للحد الأقصى اليومي (10 إعلانات في اليوم)!", true);
+      showAlert("وصلت للحد الأقصى اليومي (10 إعلانات في اليوم)! يمكنك أيضاً دعوة الأصدقاء (+3 محاولات)", true);
       return;
     }
 
@@ -1890,6 +2029,7 @@
     localStorage.setItem("dd_ads_today", String(adsWatchedToday));
     localStorage.setItem("dd_total_ads", String(totalAdViewsAllTime));
     localStorage.setItem("dd_ref_count", String(referralCount));
+    localStorage.setItem("dd_rewarded_ref_count", String(rewardedRefCount));
     localStorage.setItem("dd_level", String(level));
     localStorage.setItem("dd_cap", String(catchCapacity));
     localStorage.setItem("dd_len", String(lineLengthMeters));
@@ -1969,7 +2109,7 @@
         shootBtn.innerText = `⚓ أنزل الصنارة (متبقي ${attempts} محاولات)`;
       } else {
         shootBtn.classList.remove("ready-glow");
-        shootBtn.innerText = "🚫 نفدت المحاولات — شاهد إعلاناً (+2 محاولات)";
+        shootBtn.innerText = "🚫 نفدت المحاولات — شاهد إعلاناً أو ادعُ صديقاً";
       }
     }
 
@@ -1980,7 +2120,7 @@
     updateUI();
     document.getElementById("hint-bar").innerText = attempts > 0
       ? `🚢 متبقي لديك ${attempts} محاولات — اضغط "أنزل الصنارة" للغوص`
-      : "📺 شاهد إعلاناً للحصول على +2 محاولات جديدة لإنزال الصنارة";
+      : "📺 شاهد إعلاناً (+2) أو ادعُ صديقاً (+3) لزيادة المحاولات";
   }
 
   function revealObjectsAtDepth(currentWorldY) {
