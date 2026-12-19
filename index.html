@@ -94,7 +94,6 @@
       height: 100%;
     }
 
-    /* شريط علوي منظم يمنع التداخل تماماً */
     .hud-top-bar {
       position: absolute;
       top: 8px;
@@ -273,6 +272,7 @@
     }
     .guide-section h4 { margin: 0 0 4px 0; font-size: 12px; color: #ffd166; }
     .guide-section ul { margin: 0; padding-inline-start: 16px; }
+    .guide-section li { margin-bottom: 2px; }
     .guide-highlight { color: #72efdd; font-weight: bold; }
     .guide-danger { color: #ff758f; font-weight: bold; }
 
@@ -333,12 +333,13 @@
       border: 1px solid rgba(144, 224, 239, 0.22);
       border-radius: 10px;
       padding: 6px 8px;
-      font-size: 10.5px;
+      font-size: 10px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 4px;
     }
+    .dex-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .dex-item.locked { opacity: 0.45; }
 
     .quest-card {
@@ -657,13 +658,14 @@
       wdAddr: "عنوان محفظة USDT (BEP20 - 0x):", wdSubmit: "🚀 إرسال طلب السحب",
       checkinTitle: "📅 التسجيل اليومي (7 أيام)", checkinDesc: "اليوم 1–6: عشوائي • اليوم 7: توكن + محاولات.",
       questsTitle: "🎯 المهام اليومية والدائمة", dailyQuestsLabel: "🎲 5 مهام يومية", permQuestsLabel: "♾️ 10 مهام دائمة",
-      dexTitle: "📜 سجل الكنوز", guideTitle: "📖 دليل الاستعمال", claim: "استلام", claimed: "✓ مستلم", dayPrefix: "اليوم",
+      dexTitle: "📜 سجل الكنوز", guideTitle: "📖 دليل استعمال لعبة صياد الكنوز", claim: "استلام", claimed: "✓ مستلم", dayPrefix: "اليوم", unknown: "مجهول",
       guideHtml: `
-        <div class="guide-section"><h4>🎮 اللعب</h4><ul><li>اضغط "أنزل الصنارة" وحرّك إصبعك يميناً ويساراً.</li></ul></div>
-        <div class="guide-section"><h4>⚠️ المخاطر</h4><ul><li><span class="guide-danger">💣 لغم</span> • <span class="guide-danger">🦈 قرش (م4+)</span> • <span class="guide-danger">🪼 قنديل (م2+)</span>.</li></ul></div>
-        <div class="guide-section"><h4>🎯 المحاولات</h4><ul><li>5 مجانية يومياً • إعلان: +2 (حتى 10/يوم) • إحالة مؤكدة: +3.</li></ul></div>
-        <div class="guide-section"><h4>🤝 شرط الإحالة</h4><ul><li>تُحتسب بعد دخول الصديق ومشاهدته إعلاناً واحداً على الأقل.</li></ul></div>
-        <div class="guide-section"><h4>💸 السحب</h4><ul><li>25,000 توكن • مستوى 20+ • 15+ إحالة • 40+ إعلان • BEP20.</li></ul></div>
+        <div class="guide-section"><h4>🎮 1. طريقة اللعب والتحكم</h4><ul><li>اضغط "أنزل الصنارة" ثم حرّك إصبعك يميناً ويساراً لتوجيهها.</li><li>تصعد الصنارة تلقائياً عند بلوغ أقصى عمق أو امتلاء السعة، وتُضاف قيمة الكنوز عند العودة.</li></ul></div>
+        <div class="guide-section"><h4>⚠️ 2. مخاطر الأعماق</h4><ul><li><span class="guide-danger">💣 اللغم:</span> ينفجر ويضيّع كنوز الجولة.</li><li><span class="guide-danger">🦈 القرش:</span> يظهر من المستوى 4 وينهي الغطسة.</li><li><span class="guide-danger">🪼 القنديل:</span> يظهر من المستوى 2 ويسقط الكنوز.</li></ul></div>
+        <div class="guide-section"><h4>🎯 3. طرق زيادة المحاولات</h4><ul><li><span class="guide-highlight">يومي:</span> 5 محاولات مجانية.</li><li><span class="guide-highlight">إعلانات:</span> +2 محاولات لكل إعلان (حتى 10/يوم).</li><li><span class="guide-highlight">إحالات:</span> +3 محاولات لكل إحالة مؤكدة.</li></ul></div>
+        <div class="guide-section"><h4>🤝 4. شرط الإحالة</h4><ul><li>تُحتسب الإحالة عندما يدخل صديقك من رابطك <strong>ويشاهد إعلاناً واحداً على الأقل</strong>.</li></ul></div>
+        <div class="guide-section"><h4>⬆️ 5. الترقيات والمهام والسجل</h4><ul><li>سعة الصيد، طول الصنارة، ورفع المستوى حتى 50.</li><li>تسجيل يومي (7 أيام)، 5 مهام يومية، 10 مهام دائمة، وسجل 54 كنزاً.</li></ul></div>
+        <div class="guide-section"><h4>💸 6. شروط السحب (USDT - BEP20)</h4><ul><li>25,000 توكن (1 USDT) • مستوى 20+ • 15+ إحالة • 40+ إعلان • عنوان يبدأ بـ 0x.</li></ul></div>
       `
     },
     fr: {
@@ -686,13 +688,14 @@
       wdAddr: "Adresse USDT (BEP20 - 0x):", wdSubmit: "🚀 Envoyer",
       checkinTitle: "📅 Connexion (7j)", checkinDesc: "J1–6: aléatoire • J7: jetons + essais.",
       questsTitle: "🎯 Quêtes", dailyQuestsLabel: "🎲 5 quêtes quotidiennes", permQuestsLabel: "♾️ 10 quêtes permanentes",
-      dexTitle: "📜 Trésors", guideTitle: "📖 Guide", claim: "Réclamer", claimed: "✓ Reçu", dayPrefix: "Jour",
+      dexTitle: "📜 Trésors", guideTitle: "📖 Guide de DEEP DIVER GAME", claim: "Réclamer", claimed: "✓ Reçu", dayPrefix: "Jour", unknown: "Inconnu",
       guideHtml: `
-        <div class="guide-section"><h4>🎮 Gameplay</h4><ul><li>Lancez l'hameçon et glissez gauche/droite.</li></ul></div>
-        <div class="guide-section"><h4>⚠️ Dangers</h4><ul><li><span class="guide-danger">💣 Mine</span> • <span class="guide-danger">🦈 Requin (N4+)</span> • <span class="guide-danger">🪼 Méduse (N2+)</span>.</li></ul></div>
-        <div class="guide-section"><h4>🎯 Essais</h4><ul><li>5 gratuits/j • Pub: +2 (max 10/j) • Parrainage: +3.</li></ul></div>
-        <div class="guide-section"><h4>🤝 Parrainage</h4><ul><li>Validé après entrée de l'ami + 1 pub vue.</li></ul></div>
-        <div class="guide-section"><h4>💸 Retrait</h4><ul><li>25,000 jetons • Niv. 20+ • 15+ amis • 40+ pubs • BEP20.</li></ul></div>
+        <div class="guide-section"><h4>🎮 1. Gameplay & Contrôle</h4><ul><li>Lancez l'hameçon et glissez gauche/droite pour diriger.</li><li>Remontée auto à profondeur max ou capacité pleine ; gains ajoutés au retour.</li></ul></div>
+        <div class="guide-section"><h4>⚠️ 2. Dangers</h4><ul><li><span class="guide-danger">💣 Mine :</span> perd le butin.</li><li><span class="guide-danger">🦈 Requin :</span> dès Niv. 4.</li><li><span class="guide-danger">🪼 Méduse :</span> dès Niv. 2.</li></ul></div>
+        <div class="guide-section"><h4>🎯 3. Plus d'essais</h4><ul><li>5 gratuits/j • Pub : +2 (max 10/j) • Parrainage : +3.</li></ul></div>
+        <div class="guide-section"><h4>🤝 4. Condition de parrainage</h4><ul><li>Validé quand l'ami rejoint via votre lien <strong>et regarde au moins 1 pub</strong>.</li></ul></div>
+        <div class="guide-section"><h4>⬆️ 5. Améliorations & Quêtes</h4><ul><li>Capacité, ligne, Niv. 50, check-in 7j, 5 quêtes/j, 10 permanentes, 54 trésors.</li></ul></div>
+        <div class="guide-section"><h4>💸 6. Retrait (USDT - BEP20)</h4><ul><li>25,000 jetons (1 USDT) • Niv. 20+ • 15+ amis • 40+ pubs • adresse 0x.</li></ul></div>
       `
     },
     en: {
@@ -715,13 +718,14 @@
       wdAddr: "USDT address (BEP20 - 0x):", wdSubmit: "🚀 Submit",
       checkinTitle: "📅 Daily Check-in (7d)", checkinDesc: "D1–6: random • D7: tokens + tries.",
       questsTitle: "🎯 Quests", dailyQuestsLabel: "🎲 5 Daily Quests", permQuestsLabel: "♾️ 10 Permanent Quests",
-      dexTitle: "📜 Treasure Dex", guideTitle: "📖 Guide", claim: "Claim", claimed: "✓ Claimed", dayPrefix: "Day",
+      dexTitle: "📜 Treasure Dex", guideTitle: "📖 DEEP DIVER Guide", claim: "Claim", claimed: "✓ Claimed", dayPrefix: "Day", unknown: "Unknown",
       guideHtml: `
-        <div class="guide-section"><h4>🎮 Gameplay</h4><ul><li>Drop the hook and slide left/right.</li></ul></div>
-        <div class="guide-section"><h4>⚠️ Hazards</h4><ul><li><span class="guide-danger">💣 Mine</span> • <span class="guide-danger">🦈 Shark (L4+)</span> • <span class="guide-danger">🪼 Jelly (L2+)</span>.</li></ul></div>
-        <div class="guide-section"><h4>🎯 Tries</h4><ul><li>5 free/day • Ad: +2 (max 10/day) • Referral: +3.</li></ul></div>
-        <div class="guide-section"><h4>🤝 Referral Rule</h4><ul><li>Counted after friend joins and watches at least 1 ad.</li></ul></div>
-        <div class="guide-section"><h4>💸 Withdrawal</h4><ul><li>25,000 tokens • Lvl 20+ • 15+ refs • 40+ ads • BEP20.</li></ul></div>
+        <div class="guide-section"><h4>🎮 1. Gameplay & Controls</h4><ul><li>Drop the hook and slide left/right to steer.</li><li>Auto-ascends at max depth or full capacity; loot is added on return.</li></ul></div>
+        <div class="guide-section"><h4>⚠️ 2. Hazards</h4><ul><li><span class="guide-danger">💣 Mine:</span> loses dive loot.</li><li><span class="guide-danger">🦈 Shark:</span> from Lvl 4.</li><li><span class="guide-danger">🪼 Jellyfish:</span> from Lvl 2.</li></ul></div>
+        <div class="guide-section"><h4>🎯 3. More Tries</h4><ul><li>5 free/day • Ads: +2 (max 10/day) • Referral: +3.</li></ul></div>
+        <div class="guide-section"><h4>🤝 4. Referral Rule</h4><ul><li>Counted when your friend joins via your link <strong>and watches at least 1 ad</strong>.</li></ul></div>
+        <div class="guide-section"><h4>⬆️ 5. Upgrades & Quests</h4><ul><li>Capacity, line, Lvl 50 cap, 7d check-in, 5 daily, 10 perm, 54 treasures.</li></ul></div>
+        <div class="guide-section"><h4>💸 6. Withdrawal (USDT - BEP20)</h4><ul><li>25,000 tokens (1 USDT) • Lvl 20+ • 15+ refs • 40+ ads • 0x address.</li></ul></div>
       `
     }
   };
@@ -794,6 +798,7 @@
 
     if (document.getElementById("quests-modal").style.display === "flex") renderQuestsModalLists();
     if (document.getElementById("checkin-modal").style.display === "flex") renderCheckinModal();
+    if (document.getElementById("dex-modal").style.display === "flex") renderDexList();
   }
 
   function changeLanguage(lang) {
@@ -1042,14 +1047,60 @@
   }
 
   const treasureCatalog = [
-    { name: "🐟", emoji: "🐟", value: 2, minLvl: 1, glow: "#48cae4" }, { name: "🐠", emoji: "🐠", value: 2, minLvl: 1, glow: "#00b4d8" },
-    { name: "⭐", emoji: "⭐", value: 2, minLvl: 1, glow: "#ffd166" }, { name: "🐚", emoji: "🐚", value: 3, minLvl: 1, glow: "#f8edeb" },
-    { name: "🦀", emoji: "🦀", value: 3, minLvl: 1, glow: "#ff6b6b" }, { name: "🦐", emoji: "🦐", value: 3, minLvl: 1, glow: "#ff9f1c" },
-    { name: "🦑", emoji: "🦑", value: 3, minLvl: 2, glow: "#c77dff" }, { name: "🐙", emoji: "🐙", value: 4, minLvl: 2, glow: "#72efdd" },
-    { name: "💰", emoji: "💰", value: 4, minLvl: 2, glow: "#ffb703" }, { name: "🪙", emoji: "🪙", value: 4, minLvl: 3, glow: "#f4a261" },
-    { name: "🐢", emoji: "🐢", value: 4, minLvl: 3, glow: "#2ec4b6" }, { name: "🪸", emoji: "🪸", value: 5, minLvl: 3, glow: "#ff758f" },
-    { name: "💎", emoji: "💎", value: 8, minLvl: 8, glow: "#56cfe1" }, { name: "👑", emoji: "👑", value: 10, minLvl: 11, glow: "#ffe066" },
-    { name: "🏆", emoji: "🏆", value: 12, minLvl: 15, glow: "#ffb703" }, { name: "🏺", emoji: "🏺", value: 30, minLvl: 50, glow: "#f15bb5" }
+    { ar: "سمكة صغيرة", fr: "Petit poisson", en: "Small fish", emoji: "🐟", value: 2, minLvl: 1, glow: "#48cae4" },
+    { ar: "سمكة زرقاء", fr: "Poisson bleu", en: "Blue fish", emoji: "🐠", value: 2, minLvl: 1, glow: "#00b4d8" },
+    { ar: "نجمة بحر", fr: "Étoile de mer", en: "Starfish", emoji: "⭐", value: 2, minLvl: 1, glow: "#ffd166" },
+    { ar: "صدفة لؤلؤ", fr: "Coquillage", en: "Seashell", emoji: "🐚", value: 3, minLvl: 1, glow: "#f8edeb" },
+    { ar: "سرطان البحر", fr: "Crabe", en: "Crab", emoji: "🦀", value: 3, minLvl: 1, glow: "#ff6b6b" },
+    { ar: "جمبري الأعماق", fr: "Crevette", en: "Shrimp", emoji: "🦐", value: 3, minLvl: 1, glow: "#ff9f1c" },
+    { ar: "حبار صغير", fr: "Calmar", en: "Squid", emoji: "🦑", value: 3, minLvl: 2, glow: "#c77dff" },
+    { ar: "أخطبوط أزرق", fr: "Poulpe bleu", en: "Blue octopus", emoji: "🐙", value: 4, minLvl: 2, glow: "#72efdd" },
+    { ar: "حقيبة عملات", fr: "Sac d'or", en: "Coin bag", emoji: "💰", value: 4, minLvl: 2, glow: "#ffb703" },
+    { ar: "سبيكة ذهب", fr: "Pièce d'or", en: "Gold coin", emoji: "🪙", value: 4, minLvl: 3, glow: "#f4a261" },
+    { ar: "سلحفاة بحرية", fr: "Tortue", en: "Sea turtle", emoji: "🐢", value: 4, minLvl: 3, glow: "#2ec4b6" },
+    { ar: "حصان البحر", fr: "Corail", en: "Coral", emoji: "🪸", value: 5, minLvl: 3, glow: "#ff758f" },
+    { ar: "لؤلؤة بيضاء", fr: "Bulle", en: "Pearl bubble", emoji: "🫧", value: 5, minLvl: 4, glow: "#90e0ef" },
+    { ar: "قارورة رسالة", fr: "Bouteille", en: "Bottle", emoji: "🍾", value: 5, minLvl: 4, glow: "#80ed99" },
+    { ar: "بوصلة قديمة", fr: "Boussole", en: "Compass", emoji: "🧭", value: 6, minLvl: 5, glow: "#f9c74f" },
+    { ar: "ساعة رملية", fr: "Sablier", en: "Hourglass", emoji: "⏳", value: 6, minLvl: 5, glow: "#f8961e" },
+    { ar: "مفتاح برونزي", fr: "Clé", en: "Key", emoji: "🗝️", value: 6, minLvl: 6, glow: "#d4a373" },
+    { ar: "دولفين ودود", fr: "Dauphin", en: "Dolphin", emoji: "🐬", value: 6, minLvl: 6, glow: "#4cc9f0" },
+    { ar: "حوت الأعماق", fr: "Baleine", en: "Whale", emoji: "🐳", value: 7, minLvl: 7, glow: "#4895ef" },
+    { ar: "صندوق خشبي", fr: "Coffre", en: "Crate", emoji: "📦", value: 7, minLvl: 7, glow: "#bc6c25" },
+    { ar: "جوهرة خضراء", fr: "Émeraude", en: "Emerald gem", emoji: "💚", value: 8, minLvl: 8, glow: "#52b788" },
+    { ar: "جوهرة زرقاء", fr: "Diamant", en: "Diamond", emoji: "💎", value: 8, minLvl: 8, glow: "#56cfe1" },
+    { ar: "جوهرة حمراء", fr: "Rubis", en: "Ruby gem", emoji: "❤️‍🔥", value: 8, minLvl: 9, glow: "#ef476f" },
+    { ar: "ياقوت الأعماق", fr: "Cristal", en: "Crystal orb", emoji: "🔮", value: 9, minLvl: 10, glow: "#c77dff" },
+    { ar: "تاج ملكي", fr: "Couronne", en: "Royal crown", emoji: "👑", value: 10, minLvl: 11, glow: "#ffe066" },
+    { ar: "صولجان الأعماق", fr: "Trident", en: "Trident", emoji: "🔱", value: 10, minLvl: 12, glow: "#72efdd" },
+    { ar: "مخطوطة القبطان", fr: "Parchemin", en: "Scroll", emoji: "📜", value: 11, minLvl: 13, glow: "#f9c74f" },
+    { ar: "خاتم ذهبي", fr: "Bague d'or", en: "Gold ring", emoji: "💍", value: 11, minLvl: 14, glow: "#ffd166" },
+    { ar: "كأس الفائزين", fr: "Trophée", en: "Trophy", emoji: "🏆", value: 12, minLvl: 15, glow: "#ffb703" },
+    { ar: "ميدالية ذهبية", fr: "Médaille", en: "Gold medal", emoji: "🥇", value: 12, minLvl: 16, glow: "#fcbf49" },
+    { ar: "قلب المحيط", fr: "Cœur océan", en: "Ocean heart", emoji: "💠", value: 13, minLvl: 17, glow: "#4cc9f0" },
+    { ar: "نجم ذهبي كبير", fr: "Étoile d'or", en: "Golden star", emoji: "🌟", value: 13, minLvl: 18, glow: "#ffe066" },
+    { ar: "شهاب الأعماق", fr: "Étoile filante", en: "Shooting star", emoji: "🌠", value: 14, minLvl: 19, glow: "#a8dadc" },
+    { ar: "صندوق جواهر", fr: "Boîte à outils", en: "Treasure box", emoji: "🧰", value: 14, minLvl: 20, glow: "#f4a261" },
+    { ar: "شعلة البحر", fr: "Flamme", en: "Sea flame", emoji: "🔥", value: 15, minLvl: 22, glow: "#ff595e" },
+    { ar: "بلورة نقية", fr: "Glace pure", en: "Pure ice", emoji: "🧊", value: 15, minLvl: 24, glow: "#caf0f8" },
+    { ar: "درع الغواص", fr: "Bouclier", en: "Shield", emoji: "🛡️", value: 16, minLvl: 26, glow: "#90e0ef" },
+    { ar: "سيف القبطان", fr: "Épée", en: "Sword", emoji: "⚔️", value: 16, minLvl: 28, glow: "#e2e8f0" },
+    { ar: "قوس الأعماق", fr: "Arc", en: "Bow", emoji: "🏹", value: 17, minLvl: 30, glow: "#80ed99" },
+    { ar: "فانوس أزرق", fr: "Lanterne", en: "Lantern", emoji: "🏮", value: 17, minLvl: 32, glow: "#ff6b6b" },
+    { ar: "تميمة الحظ", fr: "Talisman", en: "Charm", emoji: "🧿", value: 18, minLvl: 34, glow: "#38bdf8" },
+    { ar: "مطرقة الأعماق", fr: "Marteau", en: "Hammer", emoji: "🔨", value: 18, minLvl: 36, glow: "#cbd5e1" },
+    { ar: "ترس ذهبي", fr: "Engrenage", en: "Gear", emoji: "⚙️", value: 19, minLvl: 38, glow: "#f9c74f" },
+    { ar: "قنديل مضيء", fr: "Lampe", en: "Lamp", emoji: "🪔", value: 19, minLvl: 40, glow: "#ffb703" },
+    { ar: "تذكرة الكنز", fr: "Ticket", en: "Ticket", emoji: "🎟️", value: 20, minLvl: 41, glow: "#ffd166" },
+    { ar: "ورقة بردي", fr: "Papyrus", en: "Papyrus", emoji: "📄", value: 20, minLvl: 42, glow: "#fefae0" },
+    { ar: "إكليل الغار", fr: "Herbe", en: "Herb", emoji: "🌿", value: 21, minLvl: 43, glow: "#74c69d" },
+    { ar: "زهرة المرجان", fr: "Fleur", en: "Flower", emoji: "🌸", value: 21, minLvl: 44, glow: "#ff8fab" },
+    { ar: "قمر الأعماق", fr: "Lune", en: "Moon", emoji: "🌕", value: 22, minLvl: 45, glow: "#fff3b0" },
+    { ar: "شمس المحيط", fr: "Soleil", en: "Sun", emoji: "☀️", value: 23, minLvl: 46, glow: "#ffb703" },
+    { ar: "مجرة البحر", fr: "Galaxie", en: "Galaxy", emoji: "🌌", value: 24, minLvl: 47, glow: "#9b5de5" },
+    { ar: "جوهرة التاج", fr: "Diadème", en: "Tiara", emoji: "👑", value: 25, minLvl: 48, glow: "#fee440" },
+    { ar: "عصا الملك", fr: "Baguette", en: "Wand", emoji: "🪄", value: 26, minLvl: 49, glow: "#00bbf9" },
+    { ar: "كنز الأسطورة", fr: "Amphore", en: "Legend urn", emoji: "🏺", value: 30, minLvl: 50, glow: "#f15bb5" }
   ];
 
   const DAILY_QUEST_POOL = [
@@ -1081,11 +1132,13 @@
   function qTitle(id) { return QUEST_LABELS[id]?.[currentLang] || QUEST_LABELS[id]?.ar || id; }
 
   function renderDexList() {
+    const t = I18N[currentLang] || I18N.ar;
     document.getElementById("dex-count").innerText = discoveredEmojis.length;
     document.getElementById("dex-total").innerText = treasureCatalog.length;
     document.getElementById("dex-list").innerHTML = treasureCatalog.map(it => {
       const ok = discoveredEmojis.includes(it.emoji);
-      return `<div class="dex-item ${ok ? "" : "locked"}"><span>${it.emoji}</span><strong>${ok ? `+${it.value}` : `L${it.minLvl}`}</strong></div>`;
+      const label = ok ? (it[currentLang] || it.ar) : t.unknown;
+      return `<div class="dex-item ${ok ? "" : "locked"}"><span>${it.emoji} ${label}</span><strong>${ok ? `+${it.value}` : `L${it.minLvl}`}</strong></div>`;
     }).join("");
   }
 
