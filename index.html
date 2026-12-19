@@ -117,7 +117,7 @@
       flex-wrap: wrap;
       justify-content: flex-end;
       gap: 5px;
-      max-width: 78%;
+      max-width: 82%;
       z-index: 15;
     }
 
@@ -130,6 +130,10 @@
       border-radius: 10px;
       font-size: 10px;
       font-weight: bold;
+    }
+    select.icon-btn {
+      cursor: pointer;
+      outline: none;
     }
     .share-icon-btn {
       border-color: #2ec4b6;
@@ -272,7 +276,7 @@
       z-index: 25;
       display: none;
       flex-direction: column;
-      text-align: right;
+      text-align: start;
       overflow-y: auto;
     }
     .modal-header {
@@ -300,7 +304,7 @@
     }
     .guide-section ul {
       margin: 0;
-      padding-right: 16px;
+      padding-inline-start: 16px;
     }
     .guide-section li {
       margin-bottom: 3px;
@@ -555,15 +559,15 @@
   <div id="welcome-overlay" class="entry-overlay">
     <div class="welcome-card">
       <div class="welcome-icon">🚢⚓💎</div>
-      <div class="welcome-title">أهلاً بك في سفينة الأعماق!</div>
-      <div class="welcome-desc">
+      <div class="welcome-title" id="welcome-title">أهلاً بك في سفينة الأعماق!</div>
+      <div class="welcome-desc" id="welcome-desc">
         حرّك إصبعك يميناً ويساراً لتوجيه الصنارة في أعماق البحر، اجمع الكنوز والجواهر، وطوّر سفينتك للوصول للمستوى 50!
       </div>
-      <div class="welcome-gift-box">
+      <div class="welcome-gift-box" id="welcome-gift-box">
         🎁 هديتك الترحيبية جاهزة:<br>
         +100 توكن مجاني + 5 غطسات فورية!
       </div>
-      <button class="welcome-start-btn" onclick="claimWelcomeAndDive()">⚓ ابدأ أول غطسة الآن!</button>
+      <button class="welcome-start-btn" id="welcome-start-btn" onclick="claimWelcomeAndDive()">⚓ ابدأ أول غطسة الآن!</button>
     </div>
   </div>
 
@@ -571,23 +575,23 @@
   <div id="returning-overlay" class="entry-overlay">
     <div class="welcome-card returning-card">
       <div class="welcome-icon">🌊🎯📺</div>
-      <div class="welcome-title">أهلاً بك مرة أخرى!</div>
-      <div class="welcome-gift-box">
+      <div class="welcome-title" id="returning-title">أهلاً بك مرة أخرى!</div>
+      <div class="welcome-gift-box" id="returning-desc">
         أهلاً بك مرة أخرى! لقد فزت بـ 5 محاولات مجانية ويمكنك مشاهدة الإعلانات أو دعوة الأصدقاء (+3 محاولات لكل إحالة مؤكدة) من أجل محاولات أكثر.
       </div>
-      <button class="welcome-start-btn returning-start-btn" onclick="closeReturningAndDive()">⚓ انزل الصنارة الآن</button>
-      <button class="secondary-close-btn" onclick="closeReturningOverlay()">متابعة اللعب</button>
+      <button class="welcome-start-btn returning-start-btn" id="returning-start-btn" onclick="closeReturningAndDive()">⚓ انزل الصنارة الآن</button>
+      <button class="secondary-close-btn" id="returning-close-btn" onclick="closeReturningOverlay()">متابعة اللعب</button>
     </div>
   </div>
 
   <header>
     <div class="stats-grid">
-      <div class="stat-badge">💰 التوكن: <span id="tokens">0</span></div>
-      <div class="stat-badge tries-badge">🎯 المحاولات: <span id="attempts">5</span></div>
-      <div class="stat-badge level-badge">🌊 مستوى <span id="level">1</span> (<span id="max-depth">20m</span>)</div>
-      <div class="stat-badge cap-badge">🧺 سعة: <span id="catch-cap">5</span> كنوز</div>
-      <div class="stat-badge len-badge">🎣 الصنارة: <span id="line-len">20m</span></div>
-      <div class="stat-badge">📺 إعلانات اليوم: <span id="ads-left">10</span>/10</div>
+      <div class="stat-badge"><span id="lbl-tokens">💰 التوكن</span>: <span id="tokens">0</span></div>
+      <div class="stat-badge tries-badge"><span id="lbl-attempts">🎯 المحاولات</span>: <span id="attempts">5</span></div>
+      <div class="stat-badge level-badge"><span id="lbl-level">🌊 مستوى</span> <span id="level">1</span> (<span id="max-depth">20m</span>)</div>
+      <div class="stat-badge cap-badge"><span id="lbl-cap">🧺 سعة</span>: <span id="catch-cap">5</span></div>
+      <div class="stat-badge len-badge"><span id="lbl-len">🎣 الصنارة</span>: <span id="line-len">20m</span></div>
+      <div class="stat-badge"><span id="lbl-ads">📺 إعلانات</span>: <span id="ads-left">10</span>/10</div>
     </div>
 
     <div class="quest-bar">
@@ -598,20 +602,25 @@
 
   <div id="canvas-wrapper">
     <canvas id="gameCanvas"></canvas>
-    <div id="depth-indicator">📏 العمق: <span id="current-depth-m">0</span>m</div>
+    <div id="depth-indicator"><span id="lbl-depth">📏 العمق</span>: <span id="current-depth-m">0</span>m</div>
     <div class="top-right-btns">
-      <button class="icon-btn guide-icon-btn" onclick="toggleGuideModal()" title="دليل الاستعمال">📖 الدليل</button>
-      <button class="icon-btn withdraw-icon-btn" onclick="toggleWithdrawModal()">💸 سحب</button>
-      <button class="icon-btn" onclick="toggleCheckinModal()">
+      <select id="lang-select" class="icon-btn" onchange="changeLanguage(this.value)" title="Language">
+        <option value="ar">🌐 AR</option>
+        <option value="fr">🌐 FR</option>
+        <option value="en">🌐 EN</option>
+      </select>
+      <button class="icon-btn guide-icon-btn" id="btn-guide" onclick="toggleGuideModal()" title="دليل الاستعمال">📖 الدليل</button>
+      <button class="icon-btn withdraw-icon-btn" id="btn-withdraw" onclick="toggleWithdrawModal()">💸 سحب</button>
+      <button class="icon-btn" id="btn-checkin" onclick="toggleCheckinModal()">
         <span class="notif-dot" id="checkin-notif-dot"></span>
         📅 اليومي
       </button>
-      <button class="icon-btn" onclick="toggleQuestsModal()">
+      <button class="icon-btn" id="btn-quests" onclick="toggleQuestsModal()">
         <span class="notif-dot" id="quests-notif-dot"></span>
         🎯 المهام
       </button>
-      <button class="icon-btn" onclick="toggleDexModal()">📜 الكنوز</button>
-      <button class="icon-btn share-icon-btn" onclick="toggleShareModal()" title="مشاركة البوت ودعوة الأصدقاء">📤 دعوة</button>
+      <button class="icon-btn" id="btn-dex" onclick="toggleDexModal()">📜 الكنوز</button>
+      <button class="icon-btn share-icon-btn" id="btn-share" onclick="toggleShareModal()" title="مشاركة البوت ودعوة الأصدقاء">📤 دعوة</button>
       <button class="icon-btn" id="sound-toggle" onclick="toggleSound()" title="تشغيل/كتم الصوت">🔊</button>
     </div>
     <div id="catch-alert"></div>
@@ -620,102 +629,36 @@
     <!-- نافذة دليل الاستعمال الشامل -->
     <div id="guide-modal" class="overlay-modal">
       <div class="modal-header">
-        <strong>📖 دليل استعمال لعبة صياد الكنوز</strong>
-        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+        <strong id="guide-modal-title">📖 دليل استعمال لعبة صياد الكنوز</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕</button>
       </div>
-
-      <div class="guide-section">
-        <h4>🎮 1. طريقة اللعب والتحكم</h4>
-        <ul>
-          <li>اضغط على زر <span class="guide-highlight">"أنزل الصنارة"</span> لبدء الغطسة (تستهلك محاولة واحدة).</li>
-          <li>حرّك إصبعك يميناً ويساراً على الشاشة لتوجيه الصنارة نحو الكنوز.</li>
-          <li>تصعد الصنارة تلقائياً عندما تصل لأقصى عمق أو تمتلئ سعة الصيد.</li>
-          <li>تُضاف قيمة الكنوز إلى رصيدك من <strong>التوكن</strong> فور عودة الصنارة للسفينة.</li>
-        </ul>
-      </div>
-
-      <div class="guide-section">
-        <h4>⚠️ 2. مخاطر الأعماق (تفادَها!)</h4>
-        <ul>
-          <li><span class="guide-danger">💣 اللغم البحري:</span> ينفجر ويضيّع كل كنوز الجولة الحالية فوراً.</li>
-          <li><span class="guide-danger">🦈 قرش الأعماق:</span> يظهر من المستوى 4 فما فوق وينهـي الغطسة بضياع الكنوز.</li>
-          <li><span class="guide-danger">🪼 قنديل البحر:</span> يظهر من المستوى 2 فما فوق، يُسقط الكنوز ويجبر الصنارة على الصعود.</li>
-        </ul>
-      </div>
-
-      <div class="guide-section">
-        <h4>🎯 3. طرق زيادة المحاولات</h4>
-        <ul>
-          <li><span class="guide-highlight">المحاولات اليومية المجانية:</span> تحصل يومياً على <strong>5 محاولات</strong> مجانية.</li>
-          <li><span class="guide-highlight">مشاهدة الإعلانات:</span> كل إعلان يمنحك <strong>+2 محاولات</strong> (بحد أقصى <strong>10 إعلانات يومياً</strong>).</li>
-          <li><span class="guide-highlight">دعوة الأصدقاء (الإحالات):</span> كل إحالة مؤكدة تمنحك <strong>+3 محاولات</strong> إضافية فوراً.</li>
-        </ul>
-      </div>
-
-      <div class="guide-section">
-        <h4>🤝 4. شروط احتساب الإحالة</h4>
-        <ul>
-          <li>انسخ رابط دعوتك من زر <span class="guide-highlight">"📤 دعوة"</span> وشاركه مع أصدقائك.</li>
-          <li>لا تُحتسب الإحالة بمجرد الضغط على الرابط فقط.</li>
-          <li>تُحتسب الإحالة رسمياً عندما <strong>يدخل الصديق عبر رابطك ويشاهد إعلاناً واحداً على الأقل</strong>، وحينها تُضاف لك <strong>+3 محاولات</strong> وتُحسب ضمن شروط السحب.</li>
-        </ul>
-      </div>
-
-      <div class="guide-section">
-        <h4>⬆️ 5. الترقيات والمستويات (حتى 50)</h4>
-        <ul>
-          <li><strong>+1 كنز سعة:</strong> يزيد عدد الكنوز التي تقدر تحملها الصنارة في كل غطسة.</li>
-          <li><strong>+3m طول صنارة:</strong> يسمح للصنارة بالغوص أعمق للوصول لكنوز أغلى.</li>
-          <li><strong>رفع المستوى:</strong> يرفع أقصى عمق متاح للبحر ويفتح كنوزاً نادرة (حتى <strong>المستوى 50</strong>).</li>
-        </ul>
-      </div>
-
-      <div class="guide-section">
-        <h4>🎁 6. المهام، التسجيل اليومي، وسجل الكنوز</h4>
-        <ul>
-          <li><strong>📅 التسجيل اليومي:</strong> دورة 7 أيام متتالية؛ من اليوم 1 إلى 6 مكافأة عشوائية (توكن أو محاولات)، واليوم 7 توكن + محاولات معاً.</li>
-          <li><strong>🎯 المهام اليومية:</strong> 5 مهام تتجدد يومياً بمكافآت توكن.</li>
-          <li><strong>♾️ المهام الدائمة:</strong> 10 مهام ثابتة تمنحك توكن عند بلوغ أهداف المستوى والصيد والغطسات.</li>
-          <li><strong>📜 سجل الكنوز:</strong> 54 نوعاً من الكنوز والأسماك، اكتشافها يضيف لرصيدك وتقدّمك.</li>
-        </ul>
-      </div>
-
-      <div class="guide-section">
-        <h4>💸 7. الربح وشروط السحب (USDT - BEP20)</h4>
-        <ul>
-          <li>الحد الأدنى للسحب: <strong>25,000 توكن (1 USDT)</strong>.</li>
-          <li>المستوى المطلوب: <strong>المستوى 20 أو أعلى</strong>.</li>
-          <li>الإحالات المؤكدة: <strong>15 إحالة على الأقل</strong>.</li>
-          <li>مشاهدات الإعلانات: <strong>40 إعلاناً إجمالياً على الأقل</strong>.</li>
-          <li>السحب يتم عبر عنوان محفظة <strong>USDT (شبكة BEP20)</strong> يبدأ بـ <code>0x</code>.</li>
-        </ul>
-      </div>
+      <div id="guide-modal-body"></div>
     </div>
 
     <div id="withdraw-modal" class="overlay-modal">
       <div class="modal-header">
-        <strong>💸 سحب الأرباح (USDT - BEP20)</strong>
-        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+        <strong id="wd-modal-title">💸 سحب الأرباح (USDT - BEP20)</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕</button>
       </div>
       <div class="withdraw-box">
         <div class="withdraw-req-row">
-          <span>الحد الأدنى للسحب (1 USDT):</span>
-          <strong>25,000 توكن (رصيدك: <span id="wd-tokens">0</span>)</strong>
+          <span id="wd-lbl-min">الحد الأدنى للسحب (1 USDT):</span>
+          <strong>25,000 (<span id="wd-tokens">0</span>)</strong>
         </div>
         <div class="withdraw-req-row">
-          <span>المستوى المطلوب:</span>
-          <strong>20+ (حالي: <span id="wd-level">1</span>)</strong>
+          <span id="wd-lbl-lvl">المستوى المطلوب:</span>
+          <strong>20+ (<span id="wd-level">1</span>)</strong>
         </div>
         <div class="withdraw-req-row">
-          <span>الإحالات المؤكدة:</span>
-          <strong>15+ (حالي: <span id="wd-refs">0</span>)</strong>
+          <span id="wd-lbl-refs">الإحالات المؤكدة:</span>
+          <strong>15+ (<span id="wd-refs">0</span>)</strong>
         </div>
         <div class="withdraw-req-row">
-          <span>مشاهدات الإعلانات:</span>
-          <strong>40+ (حالي: <span id="wd-ads">0</span>)</strong>
+          <span id="wd-lbl-ads">مشاهدات الإعلانات:</span>
+          <strong>40+ (<span id="wd-ads">0</span>)</strong>
         </div>
       </div>
-      <label for="bep20-address" style="font-size:11px; color:#90e0ef;">عنوان محفظة USDT (شبكة BEP20 - يبدأ بـ 0x):</label>
+      <label for="bep20-address" id="wd-lbl-addr" style="font-size:11px; color:#90e0ef;">عنوان محفظة USDT (BEP20 - 0x):</label>
       <input type="text" id="bep20-address" class="withdraw-input" placeholder="0x..." />
       <button class="shoot-btn" id="submit-withdraw-btn" onclick="submitWithdrawRequest()">🚀 إرسال طلب السحب</button>
       <div id="withdraw-status-msg" style="font-size:11px; color:#ffd166; margin-top:8px;"></div>
@@ -723,33 +666,33 @@
 
     <div id="share-modal" class="overlay-modal">
       <div class="modal-header">
-        <strong>📤 دعوة ومشاركة اللعبة</strong>
-        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+        <strong id="share-modal-title">📤 دعوة ومشاركة اللعبة</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕</button>
       </div>
-      <div style="font-size:11px; color:#ffd166; background:rgba(255,183,3,0.12); border:1px dashed #ffb703; border-radius:10px; padding:7px 8px; margin-bottom:8px; line-height:1.5;">
+      <div id="share-bonus-note" style="font-size:11px; color:#ffd166; background:rgba(255,183,3,0.12); border:1px dashed #ffb703; border-radius:10px; padding:7px 8px; margin-bottom:8px; line-height:1.5;">
         🎯 اربح <strong>+3 محاولات</strong> عن كل صديق يدخل عبر رابطك ويشاهد إعلاناً واحداً على الأقل!
       </div>
       <div style="font-size:11px; color:#90e0ef; margin-bottom:6px;">
-        إحالاتك المؤكدة: <strong id="modal-ref-count">0</strong> • رابط دعوتك الخاص:
+        <span id="share-ref-label">إحالاتك المؤكدة</span>: <strong id="modal-ref-count">0</strong>
       </div>
       <div id="referral-link-box" style="font-size:10px; background:#041122; padding:6px 8px; border-radius:8px; border:1px solid rgba(144,224,239,0.25); direction:ltr; text-align:left; margin-bottom:8px; word-break:break-all;"></div>
       <div class="share-options-grid">
-        <button class="share-app-btn tg-btn" onclick="shareToTarget('telegram')">✈️ تيليغرام</button>
-        <button class="share-app-btn wa-btn" onclick="shareToTarget('whatsapp')">💬 واتساب</button>
-        <button class="share-app-btn fb-btn" onclick="shareToTarget('facebook')">📘 فيسبوك</button>
-        <button class="share-app-btn msg-btn" onclick="shareToTarget('messenger')">📨 ماسنجر</button>
-        <button class="share-app-btn full-span" onclick="shareToTarget('system')">📱 قائمة مشاركة الهاتف (تطبيقات أخرى / رسائل)</button>
-        <button class="share-app-btn full-span" onclick="shareToTarget('copy')">📋 نسخ النص والرابط</button>
+        <button class="share-app-btn tg-btn" onclick="shareToTarget('telegram')">✈️ Telegram</button>
+        <button class="share-app-btn wa-btn" onclick="shareToTarget('whatsapp')">💬 WhatsApp</button>
+        <button class="share-app-btn fb-btn" onclick="shareToTarget('facebook')">📘 Facebook</button>
+        <button class="share-app-btn msg-btn" onclick="shareToTarget('messenger')">📨 Messenger</button>
+        <button class="share-app-btn full-span" id="share-sys-btn" onclick="shareToTarget('system')">📱 مشاركة الهاتف</button>
+        <button class="share-app-btn full-span" id="share-copy-btn" onclick="shareToTarget('copy')">📋 نسخ النص والرابط</button>
       </div>
     </div>
 
     <div id="checkin-modal" class="overlay-modal">
       <div class="modal-header">
-        <strong>📅 التسجيل اليومي (دورة 7 أيام)</strong>
-        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+        <strong id="checkin-modal-title">📅 التسجيل اليومي (7 أيام)</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕</button>
       </div>
-      <div style="font-size:11px; color:#90e0ef; margin-bottom:8px;">
-        اليوم 1 إلى 6: مكافأة عشوائية (توكن أو محاولات) • اليوم 7: توكن + محاولات معاً ثم العودة لليوم 1.
+      <div id="checkin-modal-desc" style="font-size:11px; color:#90e0ef; margin-bottom:8px;">
+        اليوم 1 إلى 6: مكافأة عشوائية • اليوم 7: توكن + محاولات.
       </div>
       <div class="checkin-grid" id="checkin-days-grid"></div>
       <button class="shoot-btn" id="checkin-claim-btn" onclick="claimDailyCheckin()">🎁 استلام مكافأة اليوم</button>
@@ -757,36 +700,35 @@
 
     <div id="quests-modal" class="overlay-modal">
       <div class="modal-header">
-        <strong>🎯 المهام اليومية والدائمة</strong>
-        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+        <strong id="quests-modal-title">🎯 المهام اليومية والدائمة</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕</button>
       </div>
-      <div class="section-label">🎲 5 مهام يومية متجددة (تتغير كل يوم)</div>
+      <div class="section-label" id="daily-quests-label">🎲 5 مهام يومية متجددة</div>
       <div id="daily-quests-list"></div>
-      <div class="section-label">♾️ 10 مهام دائمة (ثابتة لا تتبدل عند الإكمال)</div>
+      <div class="section-label" id="perm-quests-label">♾️ 10 مهام دائمة</div>
       <div id="permanent-quests-list"></div>
     </div>
 
     <div id="dex-modal" class="overlay-modal">
       <div class="modal-header">
-        <strong>📜 سجل الكنوز (<span id="dex-count">0</span>/<span id="dex-total">54</span>)</strong>
-        <button class="icon-btn" onclick="closeAllModals()">✕ إغلاق</button>
+        <strong><span id="dex-modal-title">📜 سجل الكنوز</span> (<span id="dex-count">0</span>/<span id="dex-total">54</span>)</strong>
+        <button class="icon-btn" onclick="closeAllModals()">✕</button>
       </div>
       <div class="dex-grid" id="dex-list"></div>
     </div>
   </div>
 
   <div class="controls">
-    <button class="shoot-btn ready-glow" id="shootBtn" onclick="launchHook()">⚓ أنزل الصنارة (محاولة واحدة)</button>
+    <button class="shoot-btn ready-glow" id="shootBtn" onclick="launchHook()">⚓ أنزل الصنارة</button>
     <div class="btn-row">
-      <button class="shop-btn" id="capBtn" onclick="buyCatchCapacity()">+1 كنز سعة<br>(10 توكن)</button>
-      <button class="shop-btn" id="lenBtn" onclick="buyLineLength()">+3m طول صنارة<br>(10 توكن)</button>
-      <button class="lvl-btn" id="lvlBtn" onclick="upgradeLevel()">⬆️ رفع المستوى<br>(70 توكن)</button>
+      <button class="shop-btn" id="capBtn" onclick="buyCatchCapacity()">+1 كنز سعة<br>(10)</button>
+      <button class="shop-btn" id="lenBtn" onclick="buyLineLength()">+3m طول<br>(10)</button>
+      <button class="lvl-btn" id="lvlBtn" onclick="upgradeLevel()">⬆️ مستوى<br>(70)</button>
     </div>
 
-    <!-- موضع الإعلان داخل لوحة التحكم للحصول على محاولات إضافية -->
     <div class="ad-zone" id="adsgram-reward-slot">
-      <div class="ad-caption">طرق زيادة المحاولات: إعلان (+2 محاولات) • إحالة مؤكدة (+3 محاولات)</div>
-      <button class="ad-btn" id="adBtn" onclick="watchAdForAttempts()">📺 شاهد إعلان (+2 محاولات | متبقي <span id="ad-count-btn">10</span>/10 اليوم)</button>
+      <div class="ad-caption" id="ad-caption">إعلان (+2 محاولات) • إحالة مؤكدة (+3 محاولات)</div>
+      <button class="ad-btn" id="adBtn" onclick="watchAdForAttempts()">📺 شاهد إعلان (+2)</button>
     </div>
   </div>
 </div>
@@ -801,7 +743,6 @@
   const BACKEND_URL = "https://deep-diver-backend.onrender.com";
   const BOT_USERNAME = "deep_diver_treasure_bot";
   let inviteUrl = `https://t.me/${BOT_USERNAME}`;
-  const SHARE_TEXT = "⚓ غُص في أعماق البحار واصطد الكنوز في لعبة DEEP DIVER GAME! هل تقدر توصل للمستوى 50؟";
 
   const MAX_LEVEL = 50;
   const MIN_WITHDRAW_TOKENS = 25000;
@@ -810,6 +751,294 @@
   const MIN_ADS_FOR_WITHDRAW = 40;
   const WELCOME_BONUS_TOKENS = 100;
   const ATTEMPTS_PER_REFERRAL = 3;
+  const MAX_DAILY_ADS = 10;
+  const FREE_DAILY_ATTEMPTS = 5;
+  const ATTEMPTS_PER_AD = 2;
+
+  const I18N = {
+    ar: {
+      dir: "rtl",
+      pageTitle: "صياد الكنوز - سفينة الأعماق",
+      tokens: "💰 التوكن",
+      attempts: "🎯 المحاولات",
+      level: "🌊 مستوى",
+      cap: "🧺 سعة",
+      len: "🎣 الصنارة",
+      ads: "📺 إعلانات",
+      depth: "📏 العمق",
+      guideBtn: "📖 الدليل",
+      withdrawBtn: "💸 سحب",
+      checkinBtn: "📅 اليومي",
+      questsBtn: "🎯 المهام",
+      dexBtn: "📜 الكنوز",
+      shareBtn: "📤 دعوة",
+      welcomeTitle: "أهلاً بك في سفينة الأعماق!",
+      welcomeDesc: "حرّك إصبعك يميناً ويساراً لتوجيه الصنارة في أعماق البحر، اجمع الكنوز والجواهر، وطوّر سفينتك للوصول للمستوى 50!",
+      welcomeGift: "🎁 هديتك الترحيبية جاهزة:<br>+100 توكن مجاني + 5 غطسات فورية!",
+      welcomeStart: "⚓ ابدأ أول غطسة الآن!",
+      returningTitle: "أهلاً بك مرة أخرى!",
+      returningDesc: "أهلاً بك مرة أخرى! لقد فزت بـ 5 محاولات مجانية ويمكنك مشاهدة الإعلانات أو دعوة الأصدقاء (+3 محاولات لكل إحالة مؤكدة).",
+      returningStart: "⚓ انزل الصنارة الآن",
+      returningClose: "متابعة اللعب",
+      hintIdle: (n) => n > 0 ? `🚢 متبقي لديك ${n} محاولات — اضغط "أنزل الصنارة" للغوص` : "📺 شاهد إعلاناً (+2) أو ادعُ صديقاً (+3) لزيادة المحاولات",
+      hintDiving: "📜 تفادَ الألغام والقناديل والقروش واجمع الكنوز",
+      hintBeginner: "💎 غطسة ترحيبية آمنة — حرّك إصبعك يميناً ويساراً لجمع الكنوز!",
+      shootReady: (n) => `⚓ أنزل الصنارة (متبقي ${n} محاولات)`,
+      shootEmpty: "🚫 نفدت المحاولات — شاهد إعلاناً أو ادعُ صديقاً",
+      shootDiving: "🎮 الصنارة تهبط في الأعماق — وجّه بإصبعك...",
+      capBtn: (c) => `+1 كنز سعة<br>(${c} توكن)`,
+      lenBtn: (c) => `+3m طول صنارة<br>(${c} توكن)`,
+      lvlBtn: (c) => `⬆️ رفع المستوى<br>(${c} توكن)`,
+      lvlMax: (m) => `👑 الحد الأقصى<br>(مستوى ${m})`,
+      adCaption: "إعلان (+2 محاولات) • إحالة مؤكدة (+3 محاولات)",
+      adBtn: (r) => `📺 شاهد إعلان (+2 محاولات | متبقي ${r}/10 اليوم)`,
+      shareTitle: "📤 دعوة ومشاركة اللعبة",
+      shareBonus: "🎯 اربح <strong>+3 محاولات</strong> عن كل صديق يدخل عبر رابطك ويشاهد إعلاناً واحداً على الأقل!",
+      shareRefLabel: "إحالاتك المؤكدة",
+      shareSys: "📱 مشاركة الهاتف",
+      shareCopy: "📋 نسخ النص والرابط",
+      shareText: "⚓ غُص في أعماق البحار واصطد الكنوز في لعبة DEEP DIVER GAME! هل تقدر توصل للمستوى 50؟",
+      copied: "📋 تم نسخ النص والرابط بنجاح!",
+      wdTitle: "💸 سحب الأرباح (USDT - BEP20)",
+      wdMin: "الحد الأدنى للسحب (1 USDT):",
+      wdLvl: "المستوى المطلوب:",
+      wdRefs: "الإحالات المؤكدة:",
+      wdAds: "مشاهدات الإعلانات:",
+      wdAddr: "عنوان محفظة USDT (BEP20 - 0x):",
+      wdSubmit: "🚀 إرسال طلب السحب",
+      checkinTitle: "📅 التسجيل اليومي (7 أيام)",
+      checkinDesc: "اليوم 1 إلى 6: مكافأة عشوائية • اليوم 7: توكن + محاولات.",
+      questsTitle: "🎯 المهام اليومية والدائمة",
+      dailyQuestsLabel: "🎲 5 مهام يومية متجددة",
+      permQuestsLabel: "♾️ 10 مهام دائمة",
+      dexTitle: "📜 سجل الكنوز",
+      guideTitle: "📖 دليل استعمال لعبة صياد الكنوز",
+      guideHtml: `
+        <div class="guide-section"><h4>🎮 1. طريقة اللعب</h4><ul><li>اضغط "أنزل الصنارة" ثم حرّك إصبعك يميناً ويساراً.</li><li>تُضاف قيمة الكنوز فوراً عند عودة الصنارة للسفينة.</li></ul></div>
+        <div class="guide-section"><h4>⚠️ 2. المخاطر</h4><ul><li><span class="guide-danger">💣 لغم:</span> يضيّع كنوز الجولة.</li><li><span class="guide-danger">🦈 قرش:</span> يظهر من المستوى 4 وينهي الغطسة.</li><li><span class="guide-danger">🪼 قنديل:</span> يظهر من المستوى 2 ويسقط الكنوز.</li></ul></div>
+        <div class="guide-section"><h4>🎯 3. زيادة المحاولات</h4><ul><li><span class="guide-highlight">يومي:</span> 5 محاولات مجانية.</li><li><span class="guide-highlight">إعلانات:</span> +2 محاولات (حتى 10/يوم).</li><li><span class="guide-highlight">إحالات:</span> +3 محاولات لكل إحالة مؤكدة.</li></ul></div>
+        <div class="guide-section"><h4>🤝 4. شرط الإحالة</h4><ul><li>تُحتسب الإحالة عندما يدخل صديقك من رابطك <strong>ويشاهد إعلاناً واحداً على الأقل</strong>.</li></ul></div>
+        <div class="guide-section"><h4>⬆️ 5. الترقيات والمهام والسجل</h4><ul><li>سعة الصيد، طول الصنارة، ورفع المستوى حتى 50.</li><li>تسجيل يومي (7 أيام)، 5 مهام يومية، 10 مهام دائمة، و54 كنزاً.</li></ul></div>
+        <div class="guide-section"><h4>💸 6. شروط السحب</h4><ul><li>25,000 توكن (1 USDT) • مستوى 20+ • 15+ إحالة • 40+ إعلان • محفظة BEP20.</li></ul></div>
+      `
+    },
+    fr: {
+      dir: "ltr",
+      pageTitle: "Chasseur de Trésors - Profondeurs",
+      tokens: "💰 Jetons",
+      attempts: "🎯 Essais",
+      level: "🌊 Niv.",
+      cap: "🧺 Cap.",
+      len: "🎣 Ligne",
+      ads: "📺 Pubs",
+      depth: "📏 Prof.",
+      guideBtn: "📖 Guide",
+      withdrawBtn: "💸 Retrait",
+      checkinBtn: "📅 Quotidien",
+      questsBtn: "🎯 Quêtes",
+      dexBtn: "📜 Trésors",
+      shareBtn: "📤 Inviter",
+      welcomeTitle: "Bienvenue dans les Profondeurs !",
+      welcomeDesc: "Glissez pour guider l'hameçon, collectez des trésors et atteignez le niveau 50 !",
+      welcomeGift: "🎁 Cadeau de bienvenue :<br>+100 jetons + 5 plongées gratuites !",
+      welcomeStart: "⚓ Première plongée !",
+      returningTitle: "Bon retour parmi nous !",
+      returningDesc: "Vous avez 5 essais gratuits. Regardez des pubs (+2) ou parrainez (+3 essais validés).",
+      returningStart: "⚓ Lancer l'hameçon",
+      returningClose: "Continuer",
+      hintIdle: (n) => n > 0 ? `🚢 ${n} essais restants — Appuyez sur Lancer` : "📺 Pub (+2) ou Parrainage (+3) pour plus d'essais",
+      hintDiving: "📜 Évitez mines, méduses et requins !",
+      hintBeginner: "💎 Plongée d'initiation sécurisée — Glissez pour attraper !",
+      shootReady: (n) => `⚓ Lancer l'hameçon (${n} essais)`,
+      shootEmpty: "🚫 Plus d'essais — Pub (+2) ou Parrainage (+3)",
+      shootDiving: "🎮 Descente en cours — Glissez pour guider...",
+      capBtn: (c) => `+1 Capacité<br>(${c})`,
+      lenBtn: (c) => `+3m Ligne<br>(${c})`,
+      lvlBtn: (c) => `⬆️ Niveau<br>(${c})`,
+      lvlMax: (m) => `👑 Max<br>(Niv. ${m})`,
+      adCaption: "Pub (+2 essais) • Parrainage validé (+3 essais)",
+      adBtn: (r) => `📺 Voir pub (+2 essais | ${r}/10 restants)`,
+      shareTitle: "📤 Inviter & Partager",
+      shareBonus: "🎯 Gagnez <strong>+3 essais</strong> par ami qui rejoint via votre lien et regarde au moins 1 pub !",
+      shareRefLabel: "Parrainages validés",
+      shareSys: "📱 Partage téléphone",
+      shareCopy: "📋 Copier texte et lien",
+      shareText: "⚓ Plongez dans les abysses et chassez des trésors dans DEEP DIVER GAME ! Niveau 50 ?",
+      copied: "📋 Texte et lien copiés !",
+      wdTitle: "💸 Retrait (USDT - BEP20)",
+      wdMin: "Minimum (1 USDT) :",
+      wdLvl: "Niveau requis :",
+      wdRefs: "Parrainages validés :",
+      wdAds: "Pubs vues :",
+      wdAddr: "Adresse USDT (BEP20 - 0x) :",
+      wdSubmit: "🚀 Envoyer la demande",
+      checkinTitle: "📅 Connexion quotidienne (7j)",
+      checkinDesc: "Jours 1–6 : aléatoire • Jour 7 : jetons + essais.",
+      questsTitle: "🎯 Quêtes quotidiennes & permanentes",
+      dailyQuestsLabel: "🎲 5 quêtes quotidiennes",
+      permQuestsLabel: "♾️ 10 quêtes permanentes",
+      dexTitle: "📜 Collection de trésors",
+      guideTitle: "📖 Guide de DEEP DIVER GAME",
+      guideHtml: `
+        <div class="guide-section"><h4>🎮 1. Gameplay</h4><ul><li>Lancez l'hameçon et glissez pour diriger.</li><li>Les gains s'ajoutent à la remontée.</li></ul></div>
+        <div class="guide-section"><h4>⚠️ 2. Dangers</h4><ul><li><span class="guide-danger">💣 Mine :</span> perd le butin.</li><li><span class="guide-danger">🦈 Requin :</span> dès le niv. 4.</li><li><span class="guide-danger">🪼 Méduse :</span> dès le niv. 2.</li></ul></div>
+        <div class="guide-section"><h4>🎯 3. Plus d'essais</h4><ul><li>5 gratuits/jour • Pub : +2 (max 10/j) • Parrainage : +3.</li></ul></div>
+        <div class="guide-section"><h4>🤝 4. Condition de parrainage</h4><ul><li>Validé quand l'ami entre via votre lien <strong>et regarde au moins 1 pub</strong>.</li></ul></div>
+        <div class="guide-section"><h4>⬆️ 5. Améliorations & Quêtes</h4><ul><li>Capacité, ligne, niveau max 50, 7j check-in, 54 trésors.</li></ul></div>
+        <div class="guide-section"><h4>💸 6. Retrait</h4><ul><li>25,000 jetons (1 USDT) • Niv. 20+ • 15+ amis • 40+ pubs • BEP20.</li></ul></div>
+      `
+    },
+    en: {
+      dir: "ltr",
+      pageTitle: "Deep Diver - Treasure Ship",
+      tokens: "💰 Tokens",
+      attempts: "🎯 Tries",
+      level: "🌊 Lvl",
+      cap: "🧺 Cap.",
+      len: "🎣 Line",
+      ads: "📺 Ads",
+      depth: "📏 Depth",
+      guideBtn: "📖 Guide",
+      withdrawBtn: "💸 Withdraw",
+      checkinBtn: "📅 Daily",
+      questsBtn: "🎯 Quests",
+      dexBtn: "📜 Dex",
+      shareBtn: "📤 Invite",
+      welcomeTitle: "Welcome to Deep Diver!",
+      welcomeDesc: "Slide to steer the hook, collect treasures, and reach Level 50!",
+      welcomeGift: "🎁 Welcome gift ready:<br>+100 tokens + 5 free dives!",
+      welcomeStart: "⚓ Start first dive!",
+      returningTitle: "Welcome back!",
+      returningDesc: "You have 5 free tries. Watch ads (+2) or invite friends (+3 verified referral tries).",
+      returningStart: "⚓ Drop Hook Now",
+      returningClose: "Continue",
+      hintIdle: (n) => n > 0 ? `🚢 ${n} tries left — Tap Drop Hook` : "📺 Ad (+2) or Referral (+3) for more tries",
+      hintDiving: "📜 Avoid mines, jellyfish & sharks!",
+      hintBeginner: "💎 Safe starter dive — Slide to catch treasures!",
+      shootReady: (n) => `⚓ Drop Hook (${n} tries left)`,
+      shootEmpty: "🚫 No tries left — Ad (+2) or Referral (+3)",
+      shootDiving: "🎮 Diving deep — Slide to steer...",
+      capBtn: (c) => `+1 Cap.<br>(${c})`,
+      lenBtn: (c) => `+3m Line<br>(${c})`,
+      lvlBtn: (c) => `⬆️ Level Up<br>(${c})`,
+      lvlMax: (m) => `👑 Max<br>(Lvl ${m})`,
+      adCaption: "Ad (+2 tries) • Verified referral (+3 tries)",
+      adBtn: (r) => `📺 Watch Ad (+2 tries | ${r}/10 left today)`,
+      shareTitle: "📤 Invite & Share",
+      shareBonus: "🎯 Earn <strong>+3 tries</strong> for every friend who joins via your link and watches at least 1 ad!",
+      shareRefLabel: "Verified referrals",
+      shareSys: "📱 Phone share",
+      shareCopy: "📋 Copy text & link",
+      shareText: "⚓ Dive deep and hunt treasures in DEEP DIVER GAME! Can you reach Level 50?",
+      copied: "📋 Text and link copied!",
+      wdTitle: "💸 Withdraw (USDT - BEP20)",
+      wdMin: "Minimum (1 USDT):",
+      wdLvl: "Required level:",
+      wdRefs: "Verified referrals:",
+      wdAds: "Ads watched:",
+      wdAddr: "USDT address (BEP20 - 0x):",
+      wdSubmit: "🚀 Submit Withdrawal",
+      checkinTitle: "📅 Daily Check-in (7 Days)",
+      checkinDesc: "Days 1–6: random • Day 7: tokens + tries.",
+      questsTitle: "🎯 Daily & Permanent Quests",
+      dailyQuestsLabel: "🎲 5 Daily Quests",
+      permQuestsLabel: "♾️ 10 Permanent Quests",
+      dexTitle: "📜 Treasure Dex",
+      guideTitle: "📖 DEEP DIVER Guide",
+      guideHtml: `
+        <div class="guide-section"><h4>🎮 1. Gameplay</h4><ul><li>Drop the hook and slide left/right to steer.</li><li>Rewards are added when the hook returns.</li></ul></div>
+        <div class="guide-section"><h4>⚠️ 2. Hazards</h4><ul><li><span class="guide-danger">💣 Mine:</span> loses dive loot.</li><li><span class="guide-danger">🦈 Shark:</span> appears from Lvl 4.</li><li><span class="guide-danger">🪼 Jellyfish:</span> appears from Lvl 2.</li></ul></div>
+        <div class="guide-section"><h4>🎯 3. More Tries</h4><ul><li>5 free/day • Ads: +2 (max 10/day) • Referrals: +3.</li></ul></div>
+        <div class="guide-section"><h4>🤝 4. Referral Rule</h4><ul><li>Counted when your friend joins via your link <strong>and watches at least 1 ad</strong>.</li></ul></div>
+        <div class="guide-section"><h4>⬆️ 5. Upgrades & Quests</h4><ul><li>Capacity, line, Lvl 50 cap, 7-day check-in, 54 treasures.</li></ul></div>
+        <div class="guide-section"><h4>💸 6. Withdrawal</h4><ul><li>25,000 tokens (1 USDT) • Lvl 20+ • 15+ refs • 40+ ads • BEP20.</li></ul></div>
+      `
+    }
+  };
+
+  function detectInitialLang() {
+    const saved = localStorage.getItem("dd_lang");
+    if (saved && I18N[saved]) return saved;
+    const tgLang = (tg?.initDataUnsafe?.user?.language_code || "").toLowerCase();
+    if (tgLang.startsWith("fr")) return "fr";
+    if (tgLang.startsWith("en")) return "en";
+    return "ar";
+  }
+
+  let currentLang = detectInitialLang();
+
+  function applyLanguageUI() {
+    const t = I18N[currentLang] || I18N.ar;
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = t.dir;
+    document.title = t.pageTitle;
+
+    const sel = document.getElementById("lang-select");
+    if (sel) sel.value = currentLang;
+
+    document.getElementById("lbl-tokens").innerText = t.tokens;
+    document.getElementById("lbl-attempts").innerText = t.attempts;
+    document.getElementById("lbl-level").innerText = t.level;
+    document.getElementById("lbl-cap").innerText = t.cap;
+    document.getElementById("lbl-len").innerText = t.len;
+    document.getElementById("lbl-ads").innerText = t.ads;
+    document.getElementById("lbl-depth").innerText = t.depth;
+
+    document.getElementById("btn-guide").lastChild.textContent = ` ${t.guideBtn.replace(/^[^\s]+\s/, "")}`;
+    document.getElementById("btn-withdraw").lastChild.textContent = ` ${t.withdrawBtn.replace(/^[^\s]+\s/, "")}`;
+    document.getElementById("btn-checkin").lastChild.textContent = ` ${t.checkinBtn.replace(/^[^\s]+\s/, "")}`;
+    document.getElementById("btn-quests").lastChild.textContent = ` ${t.questsBtn.replace(/^[^\s]+\s/, "")}`;
+    document.getElementById("btn-dex").lastChild.textContent = ` ${t.dexBtn.replace(/^[^\s]+\s/, "")}`;
+    document.getElementById("btn-share").lastChild.textContent = ` ${t.shareBtn.replace(/^[^\s]+\s/, "")}`;
+
+    document.getElementById("welcome-title").innerText = t.welcomeTitle;
+    document.getElementById("welcome-desc").innerText = t.welcomeDesc;
+    document.getElementById("welcome-gift-box").innerHTML = t.welcomeGift;
+    document.getElementById("welcome-start-btn").innerText = t.welcomeStart;
+
+    document.getElementById("returning-title").innerText = t.returningTitle;
+    document.getElementById("returning-desc").innerText = t.returningDesc;
+    document.getElementById("returning-start-btn").innerText = t.returningStart;
+    document.getElementById("returning-close-btn").innerText = t.returningClose;
+
+    document.getElementById("ad-caption").innerText = t.adCaption;
+    document.getElementById("share-modal-title").innerText = t.shareTitle;
+    document.getElementById("share-bonus-note").innerHTML = t.shareBonus;
+    document.getElementById("share-ref-label").innerText = t.shareRefLabel;
+    document.getElementById("share-sys-btn").innerText = t.shareSys;
+    document.getElementById("share-copy-btn").innerText = t.shareCopy;
+
+    document.getElementById("wd-modal-title").innerText = t.wdTitle;
+    document.getElementById("wd-lbl-min").innerText = t.wdMin;
+    document.getElementById("wd-lbl-lvl").innerText = t.wdLvl;
+    document.getElementById("wd-lbl-refs").innerText = t.wdRefs;
+    document.getElementById("wd-lbl-ads").innerText = t.wdAds;
+    document.getElementById("wd-lbl-addr").innerText = t.wdAddr;
+    document.getElementById("submit-withdraw-btn").innerText = t.wdSubmit;
+
+    document.getElementById("checkin-modal-title").innerText = t.checkinTitle;
+    document.getElementById("checkin-modal-desc").innerText = t.checkinDesc;
+    document.getElementById("quests-modal-title").innerText = t.questsTitle;
+    document.getElementById("daily-quests-label").innerText = t.dailyQuestsLabel;
+    document.getElementById("perm-quests-label").innerText = t.permQuestsLabel;
+    document.getElementById("dex-modal-title").innerText = t.dexTitle;
+
+    document.getElementById("guide-modal-title").innerText = t.guideTitle;
+    document.getElementById("guide-modal-body").innerHTML = t.guideHtml;
+  }
+
+  function changeLanguage(lang) {
+    if (!I18N[lang]) return;
+    currentLang = lang;
+    localStorage.setItem("dd_lang", lang);
+    applyLanguageUI();
+    updateUI();
+    showAlert(
+      lang === "ar" ? "تم تغيير اللغة إلى العربية" :
+      lang === "fr" ? "Langue changée en français" :
+      "Language switched to English"
+    );
+  }
 
   let soundEnabled = localStorage.getItem("dd_sound") !== "false";
   let audioCtx = null;
@@ -830,7 +1059,7 @@
       localStorage.setItem("dd_rewarded_ref_count", String(rewardedRefCount));
       localStorage.setItem("dd_attempts", String(attempts));
       playTokenGainSound();
-      showAlert(`🤝 تم تأكيد ${newRefs} إحالة جديدة! حصلت على +${bonusAttempts} محاولات إنزال صنارة`);
+      showAlert(`🤝 +${bonusAttempts} (${newRefs})`);
     }
     referralCount = validServerCount;
     localStorage.setItem("dd_ref_count", String(referralCount));
@@ -892,11 +1121,12 @@
   }
 
   async function copyInviteMessage() {
-    const fullShareMessage = `${SHARE_TEXT}\n${inviteUrl}`;
+    const t = I18N[currentLang] || I18N.ar;
+    const fullShareMessage = `${t.shareText}\n${inviteUrl}`;
     if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
       try {
         await navigator.clipboard.writeText(fullShareMessage);
-        showAlert("📋 تم نسخ النص والرابط بنجاح!");
+        showAlert(t.copied);
         return;
       } catch (err) {}
     }
@@ -907,17 +1137,18 @@
     tempInput.select();
     try {
       document.execCommand("copy");
-      showAlert("📋 تم نسخ النص والرابط بنجاح!");
+      showAlert(t.copied);
     } catch (e) {
-      showAlert(`🔗 رابط الدعوة: ${inviteUrl}`);
+      showAlert(inviteUrl);
     }
     document.body.removeChild(tempInput);
   }
 
   async function shareToTarget(target) {
     getAudioContext();
-    const fullShareMessage = `${SHARE_TEXT}\n${inviteUrl}`;
-    const encodedText = encodeURIComponent(SHARE_TEXT);
+    const t = I18N[currentLang] || I18N.ar;
+    const fullShareMessage = `${t.shareText}\n${inviteUrl}`;
+    const encodedText = encodeURIComponent(t.shareText);
     const encodedFull = encodeURIComponent(fullShareMessage);
     const encodedUrl = encodeURIComponent(inviteUrl);
 
@@ -955,7 +1186,7 @@
         try {
           await navigator.share({
             title: "DEEP DIVER GAME",
-            text: SHARE_TEXT,
+            text: t.shareText,
             url: inviteUrl
           });
           closeAllModals();
@@ -976,22 +1207,17 @@
   function playCatchSound() {
     const ctxAudio = getAudioContext();
     if (!ctxAudio) return;
-
     const now = ctxAudio.currentTime;
     const osc = ctxAudio.createOscillator();
     const gain = ctxAudio.createGain();
-
     osc.type = "triangle";
     osc.frequency.setValueAtTime(520, now);
     osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
-
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(0.18, now + 0.02);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-
     osc.connect(gain);
     gain.connect(ctxAudio.destination);
-
     osc.start(now);
     osc.stop(now + 0.17);
   }
@@ -999,35 +1225,27 @@
   function playExplosionSound() {
     const ctxAudio = getAudioContext();
     if (!ctxAudio) return;
-
     const now = ctxAudio.currentTime;
     const duration = 0.45;
     const sampleRate = ctxAudio.sampleRate;
     const bufferSize = Math.floor(sampleRate * duration);
     const buffer = ctxAudio.createBuffer(1, bufferSize, sampleRate);
     const data = buffer.getChannelData(0);
-
     for (let i = 0; i < bufferSize; i++) {
-      const decay = Math.pow(1 - i / bufferSize, 1.8);
-      data[i] = (Math.random() * 2 - 1) * decay;
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.8);
     }
-
     const noise = ctxAudio.createBufferSource();
     noise.buffer = buffer;
-
     const filter = ctxAudio.createBiquadFilter();
     filter.type = "lowpass";
     filter.frequency.setValueAtTime(340, now);
     filter.frequency.exponentialRampToValueAtTime(65, now + duration);
-
     const gain = ctxAudio.createGain();
     gain.gain.setValueAtTime(0.35, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
     noise.connect(filter);
     filter.connect(gain);
     gain.connect(ctxAudio.destination);
-
     noise.start(now);
     noise.stop(now + duration);
   }
@@ -1035,24 +1253,18 @@
   function playTokenGainSound() {
     const ctxAudio = getAudioContext();
     if (!ctxAudio) return;
-
     const now = ctxAudio.currentTime;
-    const notes = [660, 880, 1174];
-    notes.forEach((freq, idx) => {
+    [660, 880, 1174].forEach((freq, idx) => {
       const osc = ctxAudio.createOscillator();
       const gain = ctxAudio.createGain();
       const start = now + idx * 0.075;
-
       osc.type = "sine";
       osc.frequency.setValueAtTime(freq, start);
-
       gain.gain.setValueAtTime(0.001, start);
       gain.gain.linearRampToValueAtTime(0.16, start + 0.015);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.16);
-
       osc.connect(gain);
       gain.connect(ctxAudio.destination);
-
       osc.start(start);
       osc.stop(start + 0.17);
     });
@@ -1061,36 +1273,26 @@
   function playTokenSpendSound() {
     const ctxAudio = getAudioContext();
     if (!ctxAudio) return;
-
     const now = ctxAudio.currentTime;
     const osc = ctxAudio.createOscillator();
     const gain = ctxAudio.createGain();
-
     osc.type = "sine";
     osc.frequency.setValueAtTime(460, now);
     osc.frequency.exponentialRampToValueAtTime(240, now + 0.15);
-
     gain.gain.setValueAtTime(0.001, now);
     gain.gain.linearRampToValueAtTime(0.16, now + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-
     osc.connect(gain);
     gain.connect(ctxAudio.destination);
-
     osc.start(now);
     osc.stop(now + 0.17);
   }
 
-  // معرف الوحدة الإعلانية الخاص بك على AdsGram
   const ADSGRAM_BLOCK_ID = "65168";
   let adsgramController = null;
   if (window.Adsgram && typeof window.Adsgram.init === "function") {
     adsgramController = window.Adsgram.init({ blockId: ADSGRAM_BLOCK_ID });
   }
-
-  const MAX_DAILY_ADS = 10;
-  const FREE_DAILY_ATTEMPTS = 5;
-  const ATTEMPTS_PER_AD = 2;
 
   function getTodayKey() {
     const now = new Date();
@@ -1177,33 +1379,14 @@
     if (dayNum === 7) {
       const bonusTokens = 25 + Math.floor(rng() * 16);
       const bonusAttempts = 4 + Math.floor(rng() * 3);
-      return {
-        day: 7,
-        kind: "both",
-        tokens: bonusTokens,
-        attempts: bonusAttempts,
-        label: `+${bonusTokens} توكن و +${bonusAttempts} محاولات`
-      };
+      return { day: 7, kind: "both", tokens: bonusTokens, attempts: bonusAttempts, label: `+${bonusTokens} / +${bonusAttempts}` };
     }
-    const giveTokens = rng() < 0.55;
-    if (giveTokens) {
+    if (rng() < 0.55) {
       const tAmt = 6 + Math.floor(rng() * 13);
-      return {
-        day: dayNum,
-        kind: "tokens",
-        tokens: tAmt,
-        attempts: 0,
-        label: `+${tAmt} توكن`
-      };
+      return { day: dayNum, kind: "tokens", tokens: tAmt, attempts: 0, label: `+${tAmt}` };
     }
     const aAmt = 2 + Math.floor(rng() * 3);
-    return {
-      day: dayNum,
-      kind: "attempts",
-      tokens: 0,
-      attempts: aAmt,
-      label: `+${aAmt} محاولات`
-    };
+    return { day: dayNum, kind: "attempts", tokens: 0, attempts: aAmt, label: `+${aAmt}` };
   }
 
   if (!todayCheckinReward || todayCheckinReward.day !== checkinStreakDay) {
@@ -1233,11 +1416,9 @@
       saveData(true);
     }
     document.getElementById("welcome-overlay").style.display = "none";
-    showAlert(`🎁 مبروك +${WELCOME_BONUS_TOKENS} توكن ترحيبي! هيا نصطاد الكنوز!`);
+    showAlert(`🎁 +${WELCOME_BONUS_TOKENS}`);
     setTimeout(() => {
-      if (hook.state === "idle" && attempts > 0) {
-        launchHook();
-      }
+      if (hook.state === "idle" && attempts > 0) launchHook();
     }, 350);
   }
 
@@ -1250,13 +1431,10 @@
     getAudioContext();
     document.getElementById("returning-overlay").style.display = "none";
     setTimeout(() => {
-      if (hook.state === "idle" && attempts > 0) {
-        launchHook();
-      }
+      if (hook.state === "idle" && attempts > 0) launchHook();
     }, 250);
   }
 
-  // ==================== تكامل السيرفر الخلفي (Backend API) ====================
   async function apiPost(path, payload) {
     try {
       const res = await fetch(`${BACKEND_URL}${path}`, {
@@ -1267,23 +1445,21 @@
       const data = await res.json().catch(() => ({}));
       return { ok: res.ok, status: res.status, data };
     } catch (err) {
-      return { ok: false, status: 0, data: { error: "تعذر الاتصال بالسيرفر (تحقق من الشبكة أو Render)" } };
+      return { ok: false, status: 0, data: { error: "Network error" } };
     }
   }
 
   let syncTimeout = null;
   function syncProgressToBackend(immediate = false, adCompleted = false) {
     const initData = tg ? tg.initData : "";
-    if (!initData) {
-      showDebugOnce("⚠️ initData غير موجود: افتح اللعبة من داخل بوت تيليغرام للمزامنة مع Supabase");
-      return;
-    }
+    if (!initData) return;
 
     const sendNow = async () => {
       const resp = await apiPost("/api/sync", {
         initData,
         tokens,
         level,
+        lang: currentLang,
         adCompleted: Boolean(adCompleted)
       });
       if (resp.ok && resp.data && resp.data.player) {
@@ -1305,9 +1481,6 @@
         updateUI();
         updateWithdrawModalUI();
         updateReferralUI();
-      } else {
-        const errText = (resp.data && (resp.data.error || resp.data.message)) || "خطأ في المزامنة";
-        showDebugOnce(`❌ مزامنة [${resp.status}]: ${errText}`);
       }
     };
 
@@ -1316,7 +1489,6 @@
       sendNow();
       return;
     }
-
     if (syncTimeout) clearTimeout(syncTimeout);
     syncTimeout = setTimeout(sendNow, 1200);
   }
@@ -1325,20 +1497,15 @@
     const initData = tg ? tg.initData : "";
     if (!initData) {
       updateReferralUI();
-      showDebugOnce("⚠️ فتح خارج تيليغرام أو initData فارغ — لن يُسجَّل الصف في جدول players");
       return;
     }
 
     const startParam = getStartParam();
-    const resp = await apiPost("/api/auth", {
-      initData,
-      startParam
-    });
+    const resp = await apiPost("/api/auth", { initData, startParam, lang: currentLang });
 
     if (resp.ok && resp.data && resp.data.player) {
       isBackendAuthenticated = true;
       const p = resp.data.player;
-
       if (typeof p.tokens === "number") {
         tokens = Math.max(tokens, p.tokens);
         localStorage.setItem("dd_tokens", String(tokens));
@@ -1357,17 +1524,13 @@
       if (p.telegram_id) {
         inviteUrl = `https://t.me/${BOT_USERNAME}?startapp=ref_${p.telegram_id}`;
       }
-      if (resp.data.referralBonusAwarded) {
-        showAlert(`🎉 تمت إضافة مكافأة الإحالة (+${resp.data.referralBonusAwarded} توكن)!`);
-      }
-
       updateReferralUI();
       updateUI();
       updateWithdrawModalUI();
       syncProgressToBackend(true, false);
     } else {
-      const errText = (resp.data && (resp.data.error || resp.data.message)) || "فشل توثيق الدخول";
-      showDebugOnce(`❌ دخول [${resp.status}]: ${errText}`);
+      const errText = (resp.data && (resp.data.error || resp.data.message)) || "Auth failed";
+      showDebugOnce(`[${resp.status}] ${errText}`);
     }
   }
 
@@ -1390,9 +1553,7 @@
     const willOpen = modal.style.display !== "flex";
     closeAllModals();
     modal.style.display = willOpen ? "flex" : "none";
-    if (willOpen) {
-      updateWithdrawModalUI();
-    }
+    if (willOpen) updateWithdrawModalUI();
   }
 
   function updateWithdrawModalUI() {
@@ -1410,7 +1571,7 @@
     const walletAddress = (walletInput.value || "").trim();
 
     if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) {
-      statusEl.innerText = "❌ يرجى إدخال عنوان BEP20 صحيح يبدأ بـ 0x ويتكون من 42 رمزاً.";
+      statusEl.innerText = "❌ BEP20 (0x...)";
       return;
     }
 
@@ -1420,19 +1581,17 @@
       referralCount < MIN_WITHDRAW_REFERRALS ||
       totalAdViewsAllTime < MIN_ADS_FOR_WITHDRAW
     ) {
-      statusEl.innerText = `❌ لم تستوفِ شروط السحب بعد (${MIN_WITHDRAW_TOKENS.toLocaleString()} توكن، مستوى ${MIN_WITHDRAW_LEVEL}+، ${MIN_WITHDRAW_REFERRALS}+ إحالة، ${MIN_ADS_FOR_WITHDRAW}+ إعلان).`;
+      statusEl.innerText = `❌ 25,000 | Lvl ${MIN_WITHDRAW_LEVEL}+ | ${MIN_WITHDRAW_REFERRALS}+ refs | ${MIN_ADS_FOR_WITHDRAW}+ ads`;
       return;
     }
 
     const initData = tg ? tg.initData : "";
     if (!initData) {
-      statusEl.innerText = "⚠️ يجب فتح اللعبة داخل تيليغرام لإرسال طلب السحب إلى السيرفر.";
+      statusEl.innerText = "⚠️ Telegram only";
       return;
     }
 
     submitBtn.disabled = true;
-    statusEl.innerText = "⏳ جاري إرسال طلب السحب والتحقق من الرصيد...";
-
     const resp = await apiPost("/api/withdraw", {
       initData,
       bep20Address: walletAddress,
@@ -1440,96 +1599,86 @@
       tokensAmount: tokens,
       amount: tokens
     });
-
     submitBtn.disabled = false;
 
     if (resp.ok && resp.data && (resp.data.ok || resp.data.withdrawal)) {
-      if (resp.data.player && typeof resp.data.player.tokens === "number") {
-        tokens = resp.data.player.tokens;
-      } else if (typeof resp.data.newBalance === "number") {
-        tokens = resp.data.newBalance;
-      } else {
-        tokens = Math.max(0, tokens - MIN_WITHDRAW_TOKENS);
-      }
+      tokens = resp.data.player?.tokens ?? Math.max(0, tokens - MIN_WITHDRAW_TOKENS);
       saveData(false);
       updateWithdrawModalUI();
-      statusEl.innerText = "✅ تم تسجيل طلب السحب بنجاح في قاعدة البيانات!";
-      showAlert("💸 تم إرسال طلب السحب بنجاح!");
+      statusEl.innerText = "✅ OK";
     } else {
-      const errMsg = (resp.data && (resp.data.error || resp.data.message)) || "تعذر إتمام طلب السحب";
-      statusEl.innerText = `❌ [${resp.status}] ${errMsg}`;
+      statusEl.innerText = `❌ ${resp.data?.error || "Error"}`;
     }
   }
-  // =========================================================================
 
   const treasureCatalog = [
-    { name: "سمكة صغيرة", emoji: "🐟", value: 2, minLvl: 1, glow: "#48cae4" },
-    { name: "سمكة زرقاء", emoji: "🐠", value: 2, minLvl: 1, glow: "#00b4d8" },
-    { name: "نجمة بحر", emoji: "⭐", value: 2, minLvl: 1, glow: "#ffd166" },
-    { name: "صدفة لؤلؤ", emoji: "🐚", value: 3, minLvl: 1, glow: "#f8edeb" },
-    { name: "سرطان البحر", emoji: "🦀", value: 3, minLvl: 1, glow: "#ff6b6b" },
-    { name: "جمبري الأعماق", emoji: "🦐", value: 3, minLvl: 1, glow: "#ff9f1c" },
-    { name: "حبار صغير", emoji: "🦑", value: 3, minLvl: 2, glow: "#c77dff" },
-    { name: "أخطبوط أزرق", emoji: "🐙", value: 4, minLvl: 2, glow: "#72efdd" },
-    { name: "حقيبة عملات", emoji: "💰", value: 4, minLvl: 2, glow: "#ffb703" },
-    { name: "سبيكة ذهب", emoji: "🪙", value: 4, minLvl: 3, glow: "#f4a261" },
-    { name: "سلاحف بحرية", emoji: "🐢", value: 4, minLvl: 3, glow: "#2ec4b6" },
-    { name: "حصان البحر", emoji: "🪸", value: 5, minLvl: 3, glow: "#ff758f" },
-    { name: "لؤلؤة بيضاء", emoji: "🫧", value: 5, minLvl: 4, glow: "#90e0ef" },
-    { name: "قارورة رسالة", emoji: "🍾", value: 5, minLvl: 4, glow: "#80ed99" },
-    { name: "بوصلة قديمة", emoji: "🧭", value: 6, minLvl: 5, glow: "#f9c74f" },
-    { name: "ساعة رملية", emoji: "⏳", value: 6, minLvl: 5, glow: "#f8961e" },
-    { name: "مفتاح برونزي", emoji: "🗝️", value: 6, minLvl: 6, glow: "#d4a373" },
-    { name: "دولفين ودود", emoji: "🐬", value: 6, minLvl: 6, glow: "#4cc9f0" },
-    { name: "حوت الأعماق", emoji: "🐳", value: 7, minLvl: 7, glow: "#4895ef" },
-    { name: "صندوق خشبي", emoji: "📦", value: 7, minLvl: 7, glow: "#bc6c25" },
-    { name: "جوهرة خضراء", emoji: "💚", value: 8, minLvl: 8, glow: "#52b788" },
-    { name: "جوهرة زرقاء", emoji: "💎", value: 8, minLvl: 8, glow: "#56cfe1" },
-    { name: "جوهرة حمراء", emoji: "❤️‍🔥", value: 8, minLvl: 9, glow: "#ef476f" },
-    { name: "ياقوت الأعماق", emoji: "🔮", value: 9, minLvl: 10, glow: "#c77dff" },
-    { name: "تاج ملكي", emoji: "👑", value: 10, minLvl: 11, glow: "#ffe066" },
-    { name: "صولجان الأعماق", emoji: "🔱", value: 10, minLvl: 12, glow: "#72efdd" },
-    { name: "مخطوطة القبطان", emoji: "📜", value: 11, minLvl: 13, glow: "#f9c74f" },
-    { name: "خاتم ذهبي", emoji: "💍", value: 11, minLvl: 14, glow: "#ffd166" },
-    { name: "كأس الفائزين", emoji: "🏆", value: 12, minLvl: 15, glow: "#ffb703" },
-    { name: "ميدالية ذهبية", emoji: "🥇", value: 12, minLvl: 16, glow: "#fcbf49" },
-    { name: "قلب المحيط", emoji: "💠", value: 13, minLvl: 17, glow: "#4cc9f0" },
-    { name: "نجم ذهبي كبير", emoji: "🌟", value: 13, minLvl: 18, glow: "#ffe066" },
-    { name: "شهاب الأعماق", emoji: "🌠", value: 14, minLvl: 19, glow: "#a8dadc" },
-    { name: "صندوق جواهر", emoji: "🧰", value: 14, minLvl: 20, glow: "#f4a261" },
-    { name: "شعلة البحر", emoji: "🔥", value: 15, minLvl: 22, glow: "#ff595e" },
-    { name: "بلورة نقية", emoji: "🧊", value: 15, minLvl: 24, glow: "#caf0f8" },
-    { name: "درع الغواص", emoji: "🛡️", value: 16, minLvl: 26, glow: "#90e0ef" },
-    { name: "سيف القبطان", emoji: "⚔️", value: 16, minLvl: 28, glow: "#e2e8f0" },
-    { name: "قوس الأعماق", emoji: "🏹", value: 17, minLvl: 30, glow: "#80ed99" },
-    { name: "فانوس أزرق", emoji: "🏮", value: 17, minLvl: 32, glow: "#ff6b6b" },
-    { name: "تميمة الحظ", emoji: "🧿", value: 18, minLvl: 34, glow: "#38bdf8" },
-    { name: "مطرقة الأعماق", emoji: "🔨", value: 18, minLvl: 36, glow: "#cbd5e1" },
-    { name: "ترس ذهبي", emoji: "⚙️", value: 19, minLvl: 38, glow: "#f9c74f" },
-    { name: "قنديل مضيء", emoji: "🪔", value: 19, minLvl: 40, glow: "#ffb703" },
-    { name: "تذكرة الكنز", emoji: "🎟️", value: 20, minLvl: 41, glow: "#ffd166" },
-    { name: "ورقة بردي", emoji: "📄", value: 20, minLvl: 42, glow: "#fefae0" },
-    { name: "إكليل الغار", emoji: "🌿", value: 21, minLvl: 43, glow: "#74c69d" },
-    { name: "زهرة المرجان", emoji: "🌸", value: 21, minLvl: 44, glow: "#ff8fab" },
-    { name: "قمر الأعماق", emoji: "🌕", value: 22, minLvl: 45, glow: "#fff3b0" },
-    { name: "شمس المحيط", emoji: "☀️", value: 23, minLvl: 46, glow: "#ffb703" },
-    { name: "مجرة البحر", emoji: "🌌", value: 24, minLvl: 47, glow: "#9b5de5" },
-    { name: "جوهرة التاج", emoji: "👑", value: 25, minLvl: 48, glow: "#fee440" },
-    { name: "عصا الملك", emoji: "🪄", value: 26, minLvl: 49, glow: "#00bbf9" },
-    { name: "كنز الأسطورة", emoji: "🏺", value: 30, minLvl: 50, glow: "#f15bb5" }
+    { name: "🐟", emoji: "🐟", value: 2, minLvl: 1, glow: "#48cae4" },
+    { name: "🐠", emoji: "🐠", value: 2, minLvl: 1, glow: "#00b4d8" },
+    { name: "⭐", emoji: "⭐", value: 2, minLvl: 1, glow: "#ffd166" },
+    { name: "🐚", emoji: "🐚", value: 3, minLvl: 1, glow: "#f8edeb" },
+    { name: "🦀", emoji: "🦀", value: 3, minLvl: 1, glow: "#ff6b6b" },
+    { name: "🦐", emoji: "🦐", value: 3, minLvl: 1, glow: "#ff9f1c" },
+    { name: "🦑", emoji: "🦑", value: 3, minLvl: 2, glow: "#c77dff" },
+    { name: "🐙", emoji: "🐙", value: 4, minLvl: 2, glow: "#72efdd" },
+    { name: "💰", emoji: "💰", value: 4, minLvl: 2, glow: "#ffb703" },
+    { name: "🪙", emoji: "🪙", value: 4, minLvl: 3, glow: "#f4a261" },
+    { name: "🐢", emoji: "🐢", value: 4, minLvl: 3, glow: "#2ec4b6" },
+    { name: "🪸", emoji: "🪸", value: 5, minLvl: 3, glow: "#ff758f" },
+    { name: "🫧", emoji: "🫧", value: 5, minLvl: 4, glow: "#90e0ef" },
+    { name: "🍾", emoji: "🍾", value: 5, minLvl: 4, glow: "#80ed99" },
+    { name: "🧭", emoji: "🧭", value: 6, minLvl: 5, glow: "#f9c74f" },
+    { name: "⏳", emoji: "⏳", value: 6, minLvl: 5, glow: "#f8961e" },
+    { name: "🗝️", emoji: "🗝️", value: 6, minLvl: 6, glow: "#d4a373" },
+    { name: "🐬", emoji: "🐬", value: 6, minLvl: 6, glow: "#4cc9f0" },
+    { name: "🐳", emoji: "🐳", value: 7, minLvl: 7, glow: "#4895ef" },
+    { name: "📦", emoji: "📦", value: 7, minLvl: 7, glow: "#bc6c25" },
+    { name: "💚", emoji: "💚", value: 8, minLvl: 8, glow: "#52b788" },
+    { name: "💎", emoji: "💎", value: 8, minLvl: 8, glow: "#56cfe1" },
+    { name: "❤️‍🔥", emoji: "❤️‍🔥", value: 8, minLvl: 9, glow: "#ef476f" },
+    { name: "🔮", emoji: "🔮", value: 9, minLvl: 10, glow: "#c77dff" },
+    { name: "👑", emoji: "👑", value: 10, minLvl: 11, glow: "#ffe066" },
+    { name: "🔱", emoji: "🔱", value: 10, minLvl: 12, glow: "#72efdd" },
+    { name: "📜", emoji: "📜", value: 11, minLvl: 13, glow: "#f9c74f" },
+    { name: "💍", emoji: "💍", value: 11, minLvl: 14, glow: "#ffd166" },
+    { name: "🏆", emoji: "🏆", value: 12, minLvl: 15, glow: "#ffb703" },
+    { name: "🥇", emoji: "🥇", value: 12, minLvl: 16, glow: "#fcbf49" },
+    { name: "💠", emoji: "💠", value: 13, minLvl: 17, glow: "#4cc9f0" },
+    { name: "🌟", emoji: "🌟", value: 13, minLvl: 18, glow: "#ffe066" },
+    { name: "🌠", emoji: "🌠", value: 14, minLvl: 19, glow: "#a8dadc" },
+    { name: "🧰", emoji: "🧰", value: 14, minLvl: 20, glow: "#f4a261" },
+    { name: "🔥", emoji: "🔥", value: 15, minLvl: 22, glow: "#ff595e" },
+    { name: "🧊", emoji: "🧊", value: 15, minLvl: 24, glow: "#caf0f8" },
+    { name: "🛡️", emoji: "🛡️", value: 16, minLvl: 26, glow: "#90e0ef" },
+    { name: "⚔️", emoji: "⚔️", value: 16, minLvl: 28, glow: "#e2e8f0" },
+    { name: "🏹", emoji: "🏹", value: 17, minLvl: 30, glow: "#80ed99" },
+    { name: "🏮", emoji: "🏮", value: 17, minLvl: 32, glow: "#ff6b6b" },
+    { name: "🧿", emoji: "🧿", value: 18, minLvl: 34, glow: "#38bdf8" },
+    { name: "🔨", emoji: "🔨", value: 18, minLvl: 36, glow: "#cbd5e1" },
+    { name: "⚙️", emoji: "⚙️", value: 19, minLvl: 38, glow: "#f9c74f" },
+    { name: "🪔", emoji: "🪔", value: 19, minLvl: 40, glow: "#ffb703" },
+    { name: "🎟️", emoji: "🎟️", value: 20, minLvl: 41, glow: "#ffd166" },
+    { name: "📄", emoji: "📄", value: 20, minLvl: 42, glow: "#fefae0" },
+    { name: "🌿", emoji: "🌿", value: 21, minLvl: 43, glow: "#74c69d" },
+    { name: "🌸", emoji: "🌸", value: 21, minLvl: 44, glow: "#ff8fab" },
+    { name: "🌕", emoji: "🌕", value: 22, minLvl: 45, glow: "#fff3b0" },
+    { name: "☀️", emoji: "☀️", value: 23, minLvl: 46, glow: "#ffb703" },
+    { name: "🌌", emoji: "🌌", value: 24, minLvl: 47, glow: "#9b5de5" },
+    { name: "👑", emoji: "👑", value: 25, minLvl: 48, glow: "#fee440" },
+    { name: "🪄", emoji: "🪄", value: 26, minLvl: 49, glow: "#00bbf9" },
+    { name: "🏺", emoji: "🏺", value: 30, minLvl: 50, glow: "#f15bb5" }
   ];
 
   const DAILY_QUEST_POOL = [
-    { id: "dq_catch_8", title: "اصطد 8 كنوز اليوم", reward: 10, target: 8, getCurrent: () => dailyCaught },
-    { id: "dq_catch_15", title: "اصطد 15 كنزاً اليوم", reward: 18, target: 15, getCurrent: () => dailyCaught },
-    { id: "dq_dives_3", title: "أتمم 3 غطسات ناجحة اليوم", reward: 12, target: 3, getCurrent: () => dailyDives },
-    { id: "dq_dives_6", title: "أتمم 6 غطسات ناجحة اليوم", reward: 22, target: 6, getCurrent: () => dailyDives },
-    { id: "dq_ads_2", title: "شاهد إعلانين مكافأة اليوم", reward: 10, target: 2, getCurrent: () => dailyAdsCount },
-    { id: "dq_ads_4", title: "شاهد 4 إعلانات مكافأة اليوم", reward: 18, target: 4, getCurrent: () => dailyAdsCount },
-    { id: "dq_upg_1", title: "قم بترقية واحدة اليوم", reward: 9, target: 1, getCurrent: () => dailyUpgrades },
-    { id: "dq_upg_3", title: "قم بـ 3 ترقيات اليوم", reward: 20, target: 3, getCurrent: () => dailyUpgrades },
-    { id: "dq_catch_22", title: "اصطد 22 كنزاً اليوم", reward: 26, target: 22, getCurrent: () => dailyCaught },
-    { id: "dq_dives_9", title: "أتمم 9 غطسات ناجحة اليوم", reward: 30, target: 9, getCurrent: () => dailyDives }
+    { id: "dq_catch_8", title: "8", reward: 10, target: 8, getCurrent: () => dailyCaught },
+    { id: "dq_catch_15", title: "15", reward: 18, target: 15, getCurrent: () => dailyCaught },
+    { id: "dq_dives_3", title: "3", reward: 12, target: 3, getCurrent: () => dailyDives },
+    { id: "dq_dives_6", title: "6", reward: 22, target: 6, getCurrent: () => dailyDives },
+    { id: "dq_ads_2", title: "2", reward: 10, target: 2, getCurrent: () => dailyAdsCount },
+    { id: "dq_ads_4", title: "4", reward: 18, target: 4, getCurrent: () => dailyAdsCount },
+    { id: "dq_upg_1", title: "1", reward: 9, target: 1, getCurrent: () => dailyUpgrades },
+    { id: "dq_upg_3", title: "3", reward: 20, target: 3, getCurrent: () => dailyUpgrades },
+    { id: "dq_catch_22", title: "22", reward: 26, target: 22, getCurrent: () => dailyCaught },
+    { id: "dq_dives_9", title: "9", reward: 30, target: 9, getCurrent: () => dailyDives }
   ];
 
   function getTodayDailyQuests() {
@@ -1545,16 +1694,16 @@
   const todayDailyQuests = getTodayDailyQuests();
 
   const PERMANENT_QUESTS = [
-    { id: "pq_lvl_5", title: "الوصول إلى المستوى 5", reward: 15, target: 5, getCurrent: () => level },
-    { id: "pq_lvl_12", title: "الوصول إلى المستوى 12", reward: 35, target: 12, getCurrent: () => level },
-    { id: "pq_lvl_25", title: "الوصول إلى المستوى 25", reward: 75, target: 25, getCurrent: () => level },
-    { id: "pq_lvl_50", title: "بلوغ القمة: المستوى 50", reward: 200, target: 50, getCurrent: () => level },
-    { id: "pq_catch_25", title: "اصطياد 25 كنزاً إجمالياً", reward: 20, target: 25, getCurrent: () => totalCaughtAllTime },
-    { id: "pq_catch_100", title: "اصطياد 100 كنز إجمالياً", reward: 60, target: 100, getCurrent: () => totalCaughtAllTime },
-    { id: "pq_dives_10", title: "إتمام 10 غطسات ناجحة إجمالياً", reward: 25, target: 10, getCurrent: () => totalDivesAllTime },
-    { id: "pq_dives_35", title: "إتمام 35 غطسة ناجحة إجمالياً", reward: 70, target: 35, getCurrent: () => totalDivesAllTime },
-    { id: "pq_dex_15", title: "اكتشاف 15 نوعاً من الكنوز", reward: 40, target: 15, getCurrent: () => discoveredEmojis.length },
-    { id: "pq_dex_40", title: "اكتشاف 40 نوعاً من الكنوز", reward: 120, target: 40, getCurrent: () => discoveredEmojis.length }
+    { id: "pq_lvl_5", title: "Lvl 5", reward: 15, target: 5, getCurrent: () => level },
+    { id: "pq_lvl_12", title: "Lvl 12", reward: 35, target: 12, getCurrent: () => level },
+    { id: "pq_lvl_25", title: "Lvl 25", reward: 75, target: 25, getCurrent: () => level },
+    { id: "pq_lvl_50", title: "Lvl 50", reward: 200, target: 50, getCurrent: () => level },
+    { id: "pq_catch_25", title: "25", reward: 20, target: 25, getCurrent: () => totalCaughtAllTime },
+    { id: "pq_catch_100", title: "100", reward: 60, target: 100, getCurrent: () => totalCaughtAllTime },
+    { id: "pq_dives_10", title: "10", reward: 25, target: 10, getCurrent: () => totalDivesAllTime },
+    { id: "pq_dives_35", title: "35", reward: 70, target: 35, getCurrent: () => totalDivesAllTime },
+    { id: "pq_dex_15", title: "Dex 15", reward: 40, target: 15, getCurrent: () => discoveredEmojis.length },
+    { id: "pq_dex_40", title: "Dex 40", reward: 120, target: 40, getCurrent: () => discoveredEmojis.length }
   ];
 
   const canvas = document.getElementById('gameCanvas');
@@ -1568,51 +1717,21 @@
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
 
-  function getRandomIncreaseAbove6() {
-    return 7 + Math.floor(Math.random() * 6);
-  }
-
-  function getLevelUpCost(lvl) {
-    return 70 + (lvl - 1) * 35;
-  }
-
-  function getLevelSeaDepth(lvl) {
-    return 20 + (lvl - 1) * 15;
-  }
+  function getRandomIncreaseAbove6() { return 7 + Math.floor(Math.random() * 6); }
+  function getLevelUpCost(lvl) { return 70 + (lvl - 1) * 35; }
+  function getLevelSeaDepth(lvl) { return 20 + (lvl - 1) * 15; }
 
   const PX_PER_METER = 14;
   const REST_WORLD_Y = 120;
 
   function getMaxWorldHookY() {
-    const effectiveMeters = Math.min(lineLengthMeters, getLevelSeaDepth(level));
-    return REST_WORLD_Y + Math.max(10, effectiveMeters) * PX_PER_METER;
+    return REST_WORLD_Y + Math.max(10, Math.min(lineLengthMeters, getLevelSeaDepth(level))) * PX_PER_METER;
   }
 
-  const ship = {
-    x: canvas.width / 2 - 48,
-    y: 56,
-    width: 96,
-    height: 44,
-    direction: 1
-  };
+  const ship = { x: canvas.width / 2 - 48, y: 56, width: 96, height: 44, direction: 1 };
+  const hook = { x: canvas.width / 2, worldY: REST_WORLD_Y, targetX: canvas.width / 2, state: "idle", downSpeed: 2.5, upSpeed: 3.0, caughtItems: [] };
 
-  const hook = {
-    x: canvas.width / 2,
-    worldY: REST_WORLD_Y,
-    targetX: canvas.width / 2,
-    state: "idle",
-    downSpeed: 2.5,
-    upSpeed: 3.0,
-    caughtItems: []
-  };
-
-  let cameraScrollY = 0;
-  let items = [];
-  let bombs = [];
-  let jellies = [];
-  let sharks = [];
-  let bubbles = [];
-  let explosionEffect = null;
+  let cameraScrollY = 0, items = [], bombs = [], jellies = [], sharks = [], bubbles = [], explosionEffect = null;
 
   function initBubbles() {
     bubbles = Array.from({ length: 14 }, () => ({
@@ -1626,44 +1745,41 @@
   initBubbles();
 
   function closeAllModals() {
-    document.getElementById("guide-modal").style.display = "none";
-    document.getElementById("withdraw-modal").style.display = "none";
-    document.getElementById("share-modal").style.display = "none";
-    document.getElementById("dex-modal").style.display = "none";
-    document.getElementById("quests-modal").style.display = "none";
-    document.getElementById("checkin-modal").style.display = "none";
+    ["guide-modal", "withdraw-modal", "share-modal", "dex-modal", "quests-modal", "checkin-modal"].forEach(id => {
+      document.getElementById(id).style.display = "none";
+    });
   }
 
   function toggleShareModal() {
-    const modal = document.getElementById("share-modal");
-    const willOpen = modal.style.display !== "flex";
+    const m = document.getElementById("share-modal");
+    const open = m.style.display !== "flex";
     closeAllModals();
-    modal.style.display = willOpen ? "flex" : "none";
-    if (willOpen) updateReferralUI();
+    m.style.display = open ? "flex" : "none";
+    if (open) updateReferralUI();
   }
 
   function toggleDexModal() {
-    const modal = document.getElementById("dex-modal");
-    const willOpen = modal.style.display !== "flex";
+    const m = document.getElementById("dex-modal");
+    const open = m.style.display !== "flex";
     closeAllModals();
-    modal.style.display = willOpen ? "flex" : "none";
-    if (willOpen) renderDexList();
+    m.style.display = open ? "flex" : "none";
+    if (open) renderDexList();
   }
 
   function toggleQuestsModal() {
-    const modal = document.getElementById("quests-modal");
-    const willOpen = modal.style.display !== "flex";
+    const m = document.getElementById("quests-modal");
+    const open = m.style.display !== "flex";
     closeAllModals();
-    modal.style.display = willOpen ? "flex" : "none";
-    if (willOpen) renderQuestsModalLists();
+    m.style.display = open ? "flex" : "none";
+    if (open) renderQuestsModalLists();
   }
 
   function toggleCheckinModal() {
-    const modal = document.getElementById("checkin-modal");
-    const willOpen = modal.style.display !== "flex";
+    const m = document.getElementById("checkin-modal");
+    const open = m.style.display !== "flex";
     closeAllModals();
-    modal.style.display = willOpen ? "flex" : "none";
-    if (willOpen) renderCheckinModal();
+    m.style.display = open ? "flex" : "none";
+    if (open) renderCheckinModal();
   }
 
   function renderDexList() {
@@ -1672,127 +1788,74 @@
     document.getElementById("dex-total").innerText = treasureCatalog.length;
     listEl.innerHTML = treasureCatalog.map(item => {
       const unlocked = discoveredEmojis.includes(item.emoji);
-      return `
-        <div class="dex-item ${unlocked ? "" : "locked"}">
-          <span>${item.emoji} ${unlocked ? item.name : "مجهول"}</span>
-          <strong>${unlocked ? `+${item.value}` : `م${item.minLvl}`}</strong>
-        </div>
-      `;
+      return `<div class="dex-item ${unlocked ? "" : "locked"}"><span>${item.emoji}</span><strong>${unlocked ? `+${item.value}` : `L${item.minLvl}`}</strong></div>`;
     }).join("");
   }
 
   function renderQuestsModalLists() {
-    const dailyEl = document.getElementById("daily-quests-list");
-    dailyEl.innerHTML = todayDailyQuests.map(q => {
+    document.getElementById("daily-quests-list").innerHTML = todayDailyQuests.map(q => {
       const curr = Math.min(q.target, q.getCurrent());
       const done = claimedDailyQuestIds.includes(q.id);
       const ready = !done && q.getCurrent() >= q.target;
-      return `
-        <div class="quest-card">
-          <div>
-            <div><strong>${q.title}</strong></div>
-            <div style="color:#90e0ef; margin-top:2px;">التقدم: ${curr}/${q.target} • المكافأة: +${q.reward} توكن</div>
-          </div>
-          <button class="quest-reward-btn" onclick="claimDailyQuest('${q.id}')" ${ready ? "" : "disabled"}>
-            ${done ? "✓ مستلم" : (ready ? `استلام +${q.reward}` : "قيد التنفيذ")}
-          </button>
-        </div>
-      `;
+      return `<div class="quest-card"><div><strong>${q.title}</strong> (${curr}/${q.target})</div><button class="quest-reward-btn" onclick="claimDailyQuest('${q.id}')" ${ready ? "" : "disabled"}>${done ? "✓" : `+${q.reward}`}</button></div>`;
     }).join("");
 
-    const permEl = document.getElementById("permanent-quests-list");
-    permEl.innerHTML = PERMANENT_QUESTS.map(q => {
+    document.getElementById("permanent-quests-list").innerHTML = PERMANENT_QUESTS.map(q => {
       const curr = Math.min(q.target, q.getCurrent());
       const done = claimedPermQuestIds.includes(q.id);
       const ready = !done && q.getCurrent() >= q.target;
-      return `
-        <div class="quest-card">
-          <div>
-            <div><strong>${q.title}</strong></div>
-            <div style="color:#ffd166; margin-top:2px;">التقدم: ${curr}/${q.target} • المكافأة: +${q.reward} توكن</div>
-          </div>
-          <button class="quest-reward-btn" onclick="claimPermanentQuest('${q.id}')" ${ready ? "" : "disabled"}>
-            ${done ? "✓ مكتملة" : (ready ? `استلام +${q.reward}` : "قيد التنفيذ")}
-          </button>
-        </div>
-      `;
+      return `<div class="quest-card"><div><strong>${q.title}</strong> (${curr}/${q.target})</div><button class="quest-reward-btn" onclick="claimPermanentQuest('${q.id}')" ${ready ? "" : "disabled"}>${done ? "✓" : `+${q.reward}`}</button></div>`;
     }).join("");
   }
 
   function renderCheckinModal() {
-    const gridEl = document.getElementById("checkin-days-grid");
-    const alreadyClaimedToday = lastCheckinClaimDay === getTodayKey();
-
-    gridEl.innerHTML = Array.from({ length: 7 }, (_, idx) => {
-      const dNum = idx + 1;
-      const rew = dNum === checkinStreakDay ? todayCheckinReward : generateRewardForStreakDay(dNum);
-      const isToday = dNum === checkinStreakDay;
-      const isClaimed = isToday && alreadyClaimedToday;
-      return `
-        <div class="checkin-day-card ${isToday ? "today" : ""} ${isClaimed ? "claimed" : ""} ${dNum === 7 ? "day7" : ""}">
-          <div><strong>اليوم ${dNum}</strong> ${isToday ? (alreadyClaimedToday ? "(✓ مستلم اليوم)" : "(اليوم الحالي)") : ""}</div>
-          <div style="color:#ffd166; margin-top:3px;">${rew.label}</div>
-        </div>
-      `;
+    const already = lastCheckinClaimDay === getTodayKey();
+    document.getElementById("checkin-days-grid").innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const d = i + 1;
+      const rew = d === checkinStreakDay ? todayCheckinReward : generateRewardForStreakDay(d);
+      const isToday = d === checkinStreakDay;
+      return `<div class="checkin-day-card ${isToday ? "today" : ""} ${isToday && already ? "claimed" : ""} ${d === 7 ? "day7" : ""}"><strong>D${d}</strong><div>${rew.label}</div></div>`;
     }).join("");
-
-    const claimBtn = document.getElementById("checkin-claim-btn");
-    claimBtn.disabled = alreadyClaimedToday;
-    claimBtn.innerText = alreadyClaimedToday
-      ? "✓ تم استلام مكافأة اليوم — عد غداً"
-      : `🎁 استلام مكافأة اليوم ${checkinStreakDay} (${todayCheckinReward.label})`;
+    const btn = document.getElementById("checkin-claim-btn");
+    btn.disabled = already;
+    btn.innerText = already ? "✓" : `🎁 D${checkinStreakDay} (${todayCheckinReward.label})`;
   }
 
   function claimDailyCheckin() {
     const todayKey = getTodayKey();
-    if (lastCheckinClaimDay === todayKey) {
-      showAlert("لقد استلمت مكافأة التسجيل اليومي لهذا اليوم!", true);
-      return;
-    }
-
+    if (lastCheckinClaimDay === todayKey) return;
     const rew = todayCheckinReward || generateRewardForStreakDay(checkinStreakDay);
     if (rew.tokens > 0) tokens += rew.tokens;
     if (rew.attempts > 0) attempts += rew.attempts;
-
     lastCheckinClaimDay = todayKey;
     localStorage.setItem("dd_last_checkin_day", lastCheckinClaimDay);
     playTokenGainSound();
     saveData(rew.tokens > 0);
     renderCheckinModal();
-    showAlert(`📅 تسجيل اليوم ${checkinStreakDay}: حصلت على ${rew.label}!`);
   }
 
-  function claimDailyQuest(questId) {
-    const q = todayDailyQuests.find(item => item.id === questId);
-    if (!q || claimedDailyQuestIds.includes(q.id) || q.getCurrent() < q.target) return;
-
-    claimedDailyQuestIds.push(q.id);
+  function claimDailyQuest(id) {
+    const q = todayDailyQuests.find(x => x.id === id);
+    if (!q || claimedDailyQuestIds.includes(id) || q.getCurrent() < q.target) return;
+    claimedDailyQuestIds.push(id);
     tokens += q.reward;
     playTokenGainSound();
     saveData(true);
-    if (document.getElementById("quests-modal").style.display === "flex") {
-      renderQuestsModalLists();
-    }
-    showAlert(`🎯 مكافأة مهمة يومية: +${q.reward} توكن!`);
+    if (document.getElementById("quests-modal").style.display === "flex") renderQuestsModalLists();
   }
 
   function claimTopDailyQuest() {
-    const first = todayDailyQuests[0];
-    if (first) claimDailyQuest(first.id);
+    if (todayDailyQuests[0]) claimDailyQuest(todayDailyQuests[0].id);
   }
 
-  function claimPermanentQuest(questId) {
-    const q = PERMANENT_QUESTS.find(item => item.id === questId);
-    if (!q || claimedPermQuestIds.includes(q.id) || q.getCurrent() < q.target) return;
-
-    claimedPermQuestIds.push(q.id);
+  function claimPermanentQuest(id) {
+    const q = PERMANENT_QUESTS.find(x => x.id === id);
+    if (!q || claimedPermQuestIds.includes(id) || q.getCurrent() < q.target) return;
+    claimedPermQuestIds.push(id);
     tokens += q.reward;
     playTokenGainSound();
     saveData(true);
-    if (document.getElementById("quests-modal").style.display === "flex") {
-      renderQuestsModalLists();
-    }
-    showAlert(`♾️ مكافأة مهمة دائمة: +${q.reward} توكن!`);
+    if (document.getElementById("quests-modal").style.display === "flex") renderQuestsModalLists();
   }
 
   function markDiscovered(emoji) {
@@ -1803,113 +1866,47 @@
   }
 
   function generateDepthObjects() {
-    items = [];
-    bombs = [];
-    jellies = [];
-    sharks = [];
-
+    items = []; bombs = []; jellies = []; sharks = [];
     const isBeginnerDive = totalDivesAllTime < 2;
     const available = treasureCatalog.filter(t => level >= t.minLvl);
-    const totalToSpawn = isBeginnerDive
-      ? Math.max(catchCapacity + 10, 18)
-      : Math.max(catchCapacity + 6, 12 + Math.min(level * 2, 20));
-
+    const totalToSpawn = isBeginnerDive ? Math.max(catchCapacity + 10, 18) : Math.max(catchCapacity + 6, 12 + Math.min(level * 2, 20));
     const minWorldY = REST_WORLD_Y + (isBeginnerDive ? 32 : 45);
     const maxWorldY = Math.max(minWorldY + 120, getMaxWorldHookY() - 22);
     const spanY = maxWorldY - minWorldY;
 
     for (let i = 0; i < totalToSpawn; i++) {
-      const chosen = available[Math.floor(Math.random() * available.length)];
-      const bandIndex = i % 6;
-      const bandStart = minWorldY + (spanY / 6) * bandIndex;
-      const bandHeight = spanY / 6;
-      const objWorldY = bandStart + Math.random() * Math.max(12, bandHeight - 8);
-
       items.push({
         x: 34 + Math.random() * Math.max(40, canvas.width - 68),
-        worldY: objWorldY,
-        type: chosen,
+        worldY: minWorldY + (spanY / 6) * (i % 6) + Math.random() * Math.max(12, spanY / 6 - 8),
+        type: available[Math.floor(Math.random() * available.length)],
         size: 26,
         speedX: (Math.random() - 0.5) * 0.5,
         revealed: false
       });
     }
-
     if (isBeginnerDive) return;
-
-    if (Math.random() < 0.55) {
-      const bombCount = (level >= 6 && Math.random() < 0.4) ? 2 : 1;
-      for (let b = 0; b < bombCount; b++) {
-        bombs.push({
-          x: 40 + Math.random() * Math.max(40, canvas.width - 80),
-          worldY: minWorldY + 35 + Math.random() * Math.max(50, spanY - 45),
-          size: 23,
-          speedX: (Math.random() - 0.5) * 0.45,
-          revealed: false
-        });
-      }
-    }
-
-    if (level >= 2 && Math.random() < 0.65) {
-      const jellyCount = level >= 5 ? 2 : 1;
-      for (let j = 0; j < jellyCount; j++) {
-        jellies.push({
-          x: 36 + Math.random() * Math.max(40, canvas.width - 72),
-          worldY: minWorldY + 45 + Math.random() * Math.max(50, spanY - 55),
-          size: 22,
-          phase: Math.random() * Math.PI * 2,
-          revealed: false
-        });
-      }
-    }
-
-    if (level >= 4 && Math.random() < 0.55) {
-      const sharkCount = level >= 10 ? 2 : 1;
-      for (let s = 0; s < sharkCount; s++) {
-        sharks.push({
-          x: 44 + Math.random() * Math.max(40, canvas.width - 88),
-          worldY: minWorldY + 60 + Math.random() * Math.max(50, spanY - 70),
-          size: 26,
-          dirX: Math.random() < 0.5 ? -1 : 1,
-          speedX: 0.85 + Math.min(level * 0.04, 1.1),
-          revealed: false
-        });
-      }
-    }
+    if (Math.random() < 0.55) bombs.push({ x: 40 + Math.random() * Math.max(40, canvas.width - 80), worldY: minWorldY + 35 + Math.random() * Math.max(50, spanY - 45), size: 23, speedX: (Math.random() - 0.5) * 0.45, revealed: false });
+    if (level >= 2 && Math.random() < 0.65) jellies.push({ x: 36 + Math.random() * Math.max(40, canvas.width - 72), worldY: minWorldY + 45 + Math.random() * Math.max(50, spanY - 55), size: 22, phase: Math.random() * Math.PI * 2, revealed: false });
+    if (level >= 4 && Math.random() < 0.55) sharks.push({ x: 44 + Math.random() * Math.max(40, canvas.width - 88), worldY: minWorldY + 60 + Math.random() * Math.max(50, spanY - 70), size: 26, dirX: Math.random() < 0.5 ? -1 : 1, speedX: 0.85 + Math.min(level * 0.04, 1.1), revealed: false });
   }
 
   function handleMove(clientX) {
     getAudioContext();
     const rect = canvas.getBoundingClientRect();
-    let relX = clientX - rect.left;
-    relX = Math.max(28, Math.min(canvas.width - 28, relX));
-    hook.targetX = relX;
+    hook.targetX = Math.max(28, Math.min(canvas.width - 28, clientX - rect.left));
   }
 
-  canvas.addEventListener("touchstart", (e) => {
-    handleMove(e.touches[0].clientX);
-  }, { passive: true });
-
-  canvas.addEventListener("touchmove", (e) => {
-    handleMove(e.touches[0].clientX);
-  }, { passive: true });
-
-  canvas.addEventListener("mousemove", (e) => {
-    if (e.buttons === 1) handleMove(e.clientX);
-  });
+  canvas.addEventListener("touchstart", e => handleMove(e.touches[0].clientX), { passive: true });
+  canvas.addEventListener("touchmove", e => handleMove(e.touches[0].clientX), { passive: true });
+  canvas.addEventListener("mousemove", e => { if (e.buttons === 1) handleMove(e.clientX); });
 
   function launchHook() {
     getAudioContext();
+    const t = I18N[currentLang] || I18N.ar;
     if (hook.state !== "idle") return;
-
-    if (attempts <= 0) {
-      showAlert("🚫 نفدت محاولاتك! شاهد إعلاناً (+2) أو ادعُ صديقاً (+3) لزيادة المحاولات", true);
-      return;
-    }
-
+    if (attempts <= 0) { showAlert(t.shootEmpty, true); return; }
     attempts -= 1;
     saveData(false);
-
     generateDepthObjects();
     hook.worldY = REST_WORLD_Y + 2;
     hook.state = "down";
@@ -1918,94 +1915,48 @@
     const shootBtn = document.getElementById("shootBtn");
     shootBtn.disabled = true;
     shootBtn.classList.remove("ready-glow");
-    shootBtn.innerText = "🎮 الصنارة تهبط في الأعماق — وجّه بإصبعك...";
-    document.getElementById("hint-bar").innerText = totalDivesAllTime < 2
-      ? "💎 غطسة ترحيبية آمنة — حرّك إصبعك يميناً ويساراً لجمع الكنوز!"
-      : "📜 تفادَ الألغام والقناديل والقروش واجمع الكنوز";
+    shootBtn.innerText = t.shootDiving;
+    document.getElementById("hint-bar").innerText = totalDivesAllTime < 2 ? t.hintBeginner : t.hintDiving;
   }
 
   function buyCatchCapacity() {
     getAudioContext();
-    if (tokens < capCost) {
-      showAlert(`تحتاج ${capCost} توكن لزيادة سعة الصيد!`, true);
-      return;
-    }
-    tokens -= capCost;
-    catchCapacity += 1;
-    capCost += getRandomIncreaseAbove6();
-    dailyUpgrades += 1;
-    playTokenSpendSound();
-    saveData(true);
-    showAlert(`🧺 السعة صارت ${catchCapacity} كنوز! السعر القادم: ${capCost}`);
+    if (tokens < capCost) { showAlert(`${capCost}`, true); return; }
+    tokens -= capCost; catchCapacity += 1; capCost += getRandomIncreaseAbove6(); dailyUpgrades += 1;
+    playTokenSpendSound(); saveData(true);
   }
 
   function buyLineLength() {
     getAudioContext();
-    if (tokens < lenCost) {
-      showAlert(`تحتاج ${lenCost} توكن لزيادة طول الصنارة!`, true);
-      return;
-    }
-    tokens -= lenCost;
-    lineLengthMeters += 3;
-    lenCost += getRandomIncreaseAbove6();
-    dailyUpgrades += 1;
-    playTokenSpendSound();
-    saveData(true);
-    showAlert(`🎣 زاد طول الصنارة +3m ليصبح ${lineLengthMeters}m! السعر القادم: ${lenCost}`);
+    if (tokens < lenCost) { showAlert(`${lenCost}`, true); return; }
+    tokens -= lenCost; lineLengthMeters += 3; lenCost += getRandomIncreaseAbove6(); dailyUpgrades += 1;
+    playTokenSpendSound(); saveData(true);
   }
 
   function upgradeLevel() {
     getAudioContext();
-    if (level >= MAX_LEVEL) {
-      showAlert(`👑 لقد وصلت إلى أعلى مستوى متاح (${MAX_LEVEL})!`, false);
-      return;
-    }
+    if (level >= MAX_LEVEL) return;
     const cost = getLevelUpCost(level);
-    if (tokens < cost) {
-      showAlert(`تحتاج ${cost} توكن لرفع المستوى!`, true);
-      return;
-    }
-    tokens -= cost;
-    level += 1;
-    dailyUpgrades += 1;
-    playTokenSpendSound();
-    saveData(true);
-    showAlert(`🌊 مبروك! وصلت للمستوى ${level} (عمق البحر ${getLevelSeaDepth(level)}m)`);
+    if (tokens < cost) { showAlert(`${cost}`, true); return; }
+    tokens -= cost; level += 1; dailyUpgrades += 1;
+    playTokenSpendSound(); saveData(true);
   }
 
   let isAdLoading = false;
-
   async function watchAdForAttempts() {
     getAudioContext();
     if (isAdLoading) return;
-
-    if (adsWatchedToday >= MAX_DAILY_ADS) {
-      showAlert("وصلت للحد الأقصى اليومي (10 إعلانات في اليوم)! يمكنك أيضاً دعوة الأصدقاء (+3 محاولات)", true);
-      return;
-    }
-
-    if (!adsgramController || typeof adsgramController.show !== "function") {
-      showAlert("⚠️ خدمة الإعلانات غير جاهزة حالياً — حاول لاحقاً", true);
-      return;
-    }
-
+    if (adsWatchedToday >= MAX_DAILY_ADS) { showAlert("10/10", true); return; }
+    if (!adsgramController || typeof adsgramController.show !== "function") { showAlert("AdsGram", true); return; }
     isAdLoading = true;
-    const adBtn = document.getElementById("adBtn");
-    adBtn.disabled = true;
-
+    document.getElementById("adBtn").disabled = true;
     try {
       await adsgramController.show();
-      adsWatchedToday += 1;
-      dailyAdsCount += 1;
-      totalAdViewsAllTime += 1;
-      attempts += ATTEMPTS_PER_AD;
-      playTokenGainSound();
-      saveData(false);
-      syncProgressToBackend(true, true);
-      showAlert(`🎯 اكتمل الإعلان! حصلت على +${ATTEMPTS_PER_AD} محاولات إنزال صنارة`);
-    } catch (err) {
-      const reason = (err && (err.description || err.message)) ? (err.description || err.message) : "لم يكتمل الإعلان";
-      showAlert(`❌ ${reason} — لم تُضف أي محاولات`, true);
+      adsWatchedToday += 1; dailyAdsCount += 1; totalAdViewsAllTime += 1; attempts += ATTEMPTS_PER_AD;
+      playTokenGainSound(); saveData(false); syncProgressToBackend(true, true);
+      showAlert(`+${ATTEMPTS_PER_AD}`);
+    } catch (_e) {
+      showAlert("❌", true);
     } finally {
       isAdLoading = false;
       updateUI();
@@ -2015,11 +1966,10 @@
   function showAlert(text, isDanger = false) {
     const box = document.getElementById("catch-alert");
     box.innerText = text;
-    if (isDanger) box.classList.add("danger-alert");
-    else box.classList.remove("danger-alert");
+    box.classList.toggle("danger-alert", isDanger);
     box.style.display = "block";
     clearTimeout(box.timer);
-    box.timer = setTimeout(() => { box.style.display = "none"; }, 3400);
+    box.timer = setTimeout(() => { box.style.display = "none"; }, 3000);
   }
 
   function saveData(shouldSync = true) {
@@ -2044,31 +1994,18 @@
     localStorage.setItem("dd_total_dives", String(totalDivesAllTime));
     localStorage.setItem("dd_claimed_perm_quests", JSON.stringify(claimedPermQuestIds));
     updateUI();
-    if (shouldSync) {
-      syncProgressToBackend(false, false);
-    }
+    if (shouldSync) syncProgressToBackend(false, false);
   }
 
   function updateNotificationDots() {
-    const checkinDot = document.getElementById("checkin-notif-dot");
-    if (checkinDot) {
-      const hasDailyCheckin = lastCheckinClaimDay !== getTodayKey();
-      checkinDot.style.display = hasDailyCheckin ? "block" : "none";
-    }
-
-    const questsDot = document.getElementById("quests-notif-dot");
-    if (questsDot) {
-      const hasReadyDaily = todayDailyQuests.some(
-        q => !claimedDailyQuestIds.includes(q.id) && q.getCurrent() >= q.target
-      );
-      const hasReadyPerm = PERMANENT_QUESTS.some(
-        q => !claimedPermQuestIds.includes(q.id) && q.getCurrent() >= q.target
-      );
-      questsDot.style.display = (hasReadyDaily || hasReadyPerm) ? "block" : "none";
-    }
+    document.getElementById("checkin-notif-dot").style.display = lastCheckinClaimDay !== getTodayKey() ? "block" : "none";
+    const hasReady = todayDailyQuests.some(q => !claimedDailyQuestIds.includes(q.id) && q.getCurrent() >= q.target) ||
+                     PERMANENT_QUESTS.some(q => !claimedPermQuestIds.includes(q.id) && q.getCurrent() >= q.target);
+    document.getElementById("quests-notif-dot").style.display = hasReady ? "block" : "none";
   }
 
   function updateUI() {
+    const t = I18N[currentLang] || I18N.ar;
     const remainingAds = Math.max(0, MAX_DAILY_ADS - adsWatchedToday);
     document.getElementById("sound-toggle").innerText = soundEnabled ? "🔊" : "🔇";
     document.getElementById("tokens").innerText = tokens;
@@ -2078,470 +2015,166 @@
     document.getElementById("catch-cap").innerText = catchCapacity;
     document.getElementById("line-len").innerText = `${lineLengthMeters}m`;
     document.getElementById("ads-left").innerText = remainingAds;
-    document.getElementById("ad-count-btn").innerText = remainingAds;
-    document.getElementById("capBtn").innerHTML = `+1 كنز سعة<br>(${capCost} توكن)`;
-    document.getElementById("lenBtn").innerHTML = `+3m طول صنارة<br>(${lenCost} توكن)`;
-    document.getElementById("lvlBtn").innerHTML = level >= MAX_LEVEL
-      ? `👑 الحد الأقصى<br>(مستوى ${MAX_LEVEL})`
-      : `⬆️ رفع المستوى<br>(${getLevelUpCost(level)} توكن)`;
+    document.getElementById("capBtn").innerHTML = t.capBtn(capCost);
+    document.getElementById("lenBtn").innerHTML = t.lenBtn(lenCost);
+    document.getElementById("lvlBtn").innerHTML = level >= MAX_LEVEL ? t.lvlMax(MAX_LEVEL) : t.lvlBtn(getLevelUpCost(level));
+    document.getElementById("adBtn").innerText = t.adBtn(remainingAds);
+    if (!isAdLoading) document.getElementById("adBtn").disabled = remainingAds <= 0;
 
     const topQ = todayDailyQuests[0];
     if (topQ) {
       const curr = Math.min(topQ.target, topQ.getCurrent());
       const done = claimedDailyQuestIds.includes(topQ.id);
-      const ready = !done && topQ.getCurrent() >= topQ.target;
       document.getElementById("top-daily-quest-text").innerText = `🎯 ${topQ.title} (${curr}/${topQ.target})`;
       const topBtn = document.getElementById("top-daily-claim-btn");
-      topBtn.disabled = !ready;
-      topBtn.innerText = done ? "✓ مستلم" : `استلام +${topQ.reward}`;
-    }
-
-    const adBtn = document.getElementById("adBtn");
-    if (!isAdLoading) {
-      adBtn.disabled = remainingAds <= 0;
+      topBtn.disabled = done || topQ.getCurrent() < topQ.target;
+      topBtn.innerText = done ? "✓" : `+${topQ.reward}`;
     }
 
     const shootBtn = document.getElementById("shootBtn");
     if (hook.state === "idle") {
       shootBtn.disabled = attempts <= 0;
-      if (attempts > 0) {
-        shootBtn.classList.add("ready-glow");
-        shootBtn.innerText = `⚓ أنزل الصنارة (متبقي ${attempts} محاولات)`;
-      } else {
-        shootBtn.classList.remove("ready-glow");
-        shootBtn.innerText = "🚫 نفدت المحاولات — شاهد إعلاناً أو ادعُ صديقاً";
-      }
+      shootBtn.classList.toggle("ready-glow", attempts > 0);
+      shootBtn.innerText = attempts > 0 ? t.shootReady(attempts) : t.shootEmpty;
     }
-
     updateNotificationDots();
   }
 
   function resetRoundUI() {
+    const t = I18N[currentLang] || I18N.ar;
     updateUI();
-    document.getElementById("hint-bar").innerText = attempts > 0
-      ? `🚢 متبقي لديك ${attempts} محاولات — اضغط "أنزل الصنارة" للغوص`
-      : "📺 شاهد إعلاناً (+2) أو ادعُ صديقاً (+3) لزيادة المحاولات";
+    document.getElementById("hint-bar").innerText = t.hintIdle(attempts);
   }
 
-  function revealObjectsAtDepth(currentWorldY) {
-    items.forEach(item => {
-      if (!item.revealed && currentWorldY >= item.worldY - 46) {
-        item.revealed = true;
-      }
-    });
-    bombs.forEach(b => {
-      if (!b.revealed && currentWorldY >= b.worldY - 42) {
-        b.revealed = true;
-      }
-    });
-    jellies.forEach(j => {
-      if (!j.revealed && currentWorldY >= j.worldY - 42) {
-        j.revealed = true;
-      }
-    });
-    sharks.forEach(s => {
-      if (!s.revealed && currentWorldY >= s.worldY - 46) {
-        s.revealed = true;
-      }
-    });
+  function revealObjectsAtDepth(y) {
+    items.forEach(o => { if (y >= o.worldY - 46) o.revealed = true; });
+    bombs.forEach(o => { if (y >= o.worldY - 42) o.revealed = true; });
+    jellies.forEach(o => { if (y >= o.worldY - 42) o.revealed = true; });
+    sharks.forEach(o => { if (y >= o.worldY - 46) o.revealed = true; });
   }
 
   function updateCameraScroll() {
-    const anchorScreenY = Math.max(150, canvas.height * 0.45);
-    const desiredScroll = Math.max(0, hook.worldY - anchorScreenY);
-    cameraScrollY += (desiredScroll - cameraScrollY) * 0.16;
-
-    const currentDepthMeters = Math.max(0, Math.round((hook.worldY - REST_WORLD_Y) / PX_PER_METER));
-    document.getElementById("current-depth-m").innerText = currentDepthMeters;
+    cameraScrollY += (Math.max(0, hook.worldY - Math.max(150, canvas.height * 0.45)) - cameraScrollY) * 0.16;
+    document.getElementById("current-depth-m").innerText = Math.max(0, Math.round((hook.worldY - REST_WORLD_Y) / PX_PER_METER));
   }
 
   function update() {
     const dx = hook.targetX - hook.x;
-    if (Math.abs(dx) > 1) {
-      ship.direction = dx > 0 ? 1 : -1;
-      hook.x += dx * 0.14;
-    }
+    if (Math.abs(dx) > 1) { ship.direction = dx > 0 ? 1 : -1; hook.x += dx * 0.14; }
     ship.x = hook.x - ship.width / 2;
 
-    bubbles.forEach(bub => {
-      bub.y -= bub.speedY;
-      bub.x += Math.sin(Date.now() * 0.002 + bub.drift) * 0.35;
-      if (bub.y < -10) {
-        bub.y = canvas.height + 10;
-        bub.x = 20 + Math.random() * Math.max(40, canvas.width - 40);
-      }
+    bubbles.forEach(b => {
+      b.y -= b.speedY; b.x += Math.sin(Date.now() * 0.002 + b.drift) * 0.35;
+      if (b.y < -10) { b.y = canvas.height + 10; b.x = 20 + Math.random() * Math.max(40, canvas.width - 40); }
     });
 
     const maxWorldY = getMaxWorldHookY();
-
     if (hook.state === "idle") {
-      hook.worldY = REST_WORLD_Y;
-      cameraScrollY += (0 - cameraScrollY) * 0.25;
-      if (cameraScrollY < 0.5) cameraScrollY = 0;
-      document.getElementById("current-depth-m").innerText = "0";
-      items = [];
-      bombs = [];
-      jellies = [];
-      sharks = [];
+      hook.worldY = REST_WORLD_Y; cameraScrollY = 0; document.getElementById("current-depth-m").innerText = "0";
     } else if (hook.state === "down") {
-      hook.worldY += hook.downSpeed;
-      updateCameraScroll();
-      revealObjectsAtDepth(hook.worldY);
-      checkCollisions();
-
-      if (hook.worldY >= maxWorldY || hook.caughtItems.length >= catchCapacity) {
-        hook.state = "up";
-      }
+      hook.worldY += hook.downSpeed; updateCameraScroll(); revealObjectsAtDepth(hook.worldY); checkCollisions();
+      if (hook.worldY >= maxWorldY || hook.caughtItems.length >= catchCapacity) hook.state = "up";
     } else if (hook.state === "up") {
-      hook.worldY -= hook.upSpeed;
-      updateCameraScroll();
-      checkCollisions();
-
+      hook.worldY -= hook.upSpeed; updateCameraScroll(); checkCollisions();
       if (hook.worldY <= REST_WORLD_Y) {
-        hook.worldY = REST_WORLD_Y;
-        cameraScrollY = 0;
-        document.getElementById("current-depth-m").innerText = "0";
-        hook.state = "idle";
-        resetRoundUI();
-
+        hook.worldY = REST_WORLD_Y; cameraScrollY = 0; document.getElementById("current-depth-m").innerText = "0";
+        hook.state = "idle"; resetRoundUI();
         if (hook.caughtItems.length > 0) {
           let earned = 0;
-          hook.caughtItems.forEach(c => {
-            earned += c.type.value;
-            markDiscovered(c.type.emoji);
-          });
-          tokens += earned;
-          dailyCaught += hook.caughtItems.length;
-          totalCaughtAllTime += hook.caughtItems.length;
-          dailyDives += 1;
-          totalDivesAllTime += 1;
-          playTokenGainSound();
-          saveData(true);
-          showAlert(`✅ اصطدت ${hook.caughtItems.length} كنز (+${earned} توكن)`);
+          hook.caughtItems.forEach(c => { earned += c.type.value; markDiscovered(c.type.emoji); });
+          tokens += earned; dailyCaught += hook.caughtItems.length; totalCaughtAllTime += hook.caughtItems.length;
+          dailyDives += 1; totalDivesAllTime += 1;
+          playTokenGainSound(); saveData(true); showAlert(`+${earned}`);
           hook.caughtItems = [];
         }
-        items = [];
-        bombs = [];
-        jellies = [];
-        sharks = [];
+        items = []; bombs = []; jellies = []; sharks = [];
       }
     }
 
-    items.forEach(item => {
-      if (item.revealed && (item.type.emoji === "🐟" || item.type.emoji === "🐠")) {
-        item.x += item.speedX;
-        if (item.x < 26 || item.x > canvas.width - 26) item.speedX *= -1;
-      }
-    });
+    items.forEach(o => { if (o.revealed && (o.type.emoji === "🐟" || o.type.emoji === "🐠")) { o.x += o.speedX; if (o.x < 26 || o.x > canvas.width - 26) o.speedX *= -1; } });
+    bombs.forEach(o => { if (o.revealed) { o.x += o.speedX; if (o.x < 30 || o.x > canvas.width - 30) o.speedX *= -1; } });
+    jellies.forEach(o => { if (o.revealed) { o.phase += 0.04; o.x = Math.max(28, Math.min(canvas.width - 28, o.x + Math.cos(o.phase) * 0.55)); } });
+    sharks.forEach(o => { if (o.revealed) { o.x += o.dirX * o.speedX; if (o.x < 34) { o.x = 34; o.dirX = 1; } else if (o.x > canvas.width - 34) { o.x = canvas.width - 34; o.dirX = -1; } } });
+    if (explosionEffect && --explosionEffect.timer <= 0) explosionEffect = null;
+  }
 
-    bombs.forEach(b => {
-      if (b.revealed) {
-        b.x += b.speedX;
-        if (b.x < 30 || b.x > canvas.width - 30) b.speedX *= -1;
-      }
-    });
-
-    jellies.forEach(j => {
-      if (j.revealed) {
-        j.phase += 0.04;
-        j.x += Math.cos(j.phase) * 0.55;
-        j.x = Math.max(28, Math.min(canvas.width - 28, j.x));
-      }
-    });
-
-    sharks.forEach(s => {
-      if (s.revealed) {
-        s.x += s.dirX * s.speedX;
-        if (s.x < 34) {
-          s.x = 34;
-          s.dirX = 1;
-        } else if (s.x > canvas.width - 34) {
-          s.x = canvas.width - 34;
-          s.dirX = -1;
-        }
-      }
-    });
-
-    if (explosionEffect) {
-      explosionEffect.timer--;
-      if (explosionEffect.timer <= 0) explosionEffect = null;
-    }
+  function resetDiveOnHazard(alertText) {
+    hook.caughtItems = []; hook.state = "idle"; hook.worldY = REST_WORLD_Y; cameraScrollY = 0;
+    items = []; bombs = []; jellies = []; sharks = []; resetRoundUI(); showAlert(alertText, true);
   }
 
   function checkCollisions() {
-    for (let i = 0; i < bombs.length; i++) {
-      const b = bombs[i];
-      if (!b.revealed) continue;
-      const dist = Math.hypot(hook.x - b.x, hook.worldY - b.worldY);
-      if (dist < 22) {
-        playExplosionSound();
-        explosionEffect = { x: b.x, screenY: b.worldY - cameraScrollY, timer: 25 };
-        hook.caughtItems = [];
-        hook.state = "idle";
-        hook.worldY = REST_WORLD_Y;
-        cameraScrollY = 0;
-        items = [];
-        bombs = [];
-        jellies = [];
-        sharks = [];
-        resetRoundUI();
-        showAlert("💥 انفجار لغم! ضاعت كنوز هذه الجولة!", true);
-        return;
-      }
+    for (const b of bombs) if (b.revealed && Math.hypot(hook.x - b.x, hook.worldY - b.worldY) < 22) {
+      playExplosionSound(); explosionEffect = { x: b.x, screenY: b.worldY - cameraScrollY, timer: 25 };
+      resetDiveOnHazard("💥"); return;
     }
-
-    for (let s = 0; s < sharks.length; s++) {
-      const shark = sharks[s];
-      if (!shark.revealed) continue;
-      const dist = Math.hypot(hook.x - shark.x, hook.worldY - shark.worldY);
-      if (dist < 24) {
-        playExplosionSound();
-        explosionEffect = { x: shark.x, screenY: shark.worldY - cameraScrollY, timer: 22 };
-        hook.caughtItems = [];
-        hook.state = "idle";
-        hook.worldY = REST_WORLD_Y;
-        cameraScrollY = 0;
-        items = [];
-        bombs = [];
-        jellies = [];
-        sharks = [];
-        resetRoundUI();
-        showAlert("🦈 هاجمك قرش الأعماق! انتهت الغطسة!", true);
-        return;
-      }
+    for (const s of sharks) if (s.revealed && Math.hypot(hook.x - s.x, hook.worldY - s.worldY) < 24) {
+      playExplosionSound(); explosionEffect = { x: s.x, screenY: s.worldY - cameraScrollY, timer: 22 };
+      resetDiveOnHazard("🦈"); return;
     }
-
     for (let j = 0; j < jellies.length; j++) {
       const jelly = jellies[j];
-      if (!jelly.revealed) continue;
-      const dist = Math.hypot(hook.x - jelly.x, hook.worldY - jelly.worldY);
-      if (dist < 21) {
-        playExplosionSound();
-        const lostCount = hook.caughtItems.length;
-        hook.caughtItems = [];
-        hook.state = "up";
-        jellies.splice(j, 1);
-        showAlert(lostCount > 0 ? `🪼 لسعة قنديل! أسقطت ${lostCount} كنز — الصنارة تصعد` : "🪼 لسعة قنديل! الصنارة تصعد", true);
-        return;
+      if (jelly.revealed && Math.hypot(hook.x - jelly.x, hook.worldY - jelly.worldY) < 21) {
+        playExplosionSound(); hook.caughtItems = []; hook.state = "up"; jellies.splice(j, 1); showAlert("🪼", true); return;
       }
     }
-
     if (hook.caughtItems.length < catchCapacity) {
       for (let i = items.length - 1; i >= 0; i--) {
-        const item = items[i];
-        if (!item.revealed) continue;
-        const dist = Math.hypot(hook.x - item.x, hook.worldY - item.worldY);
-        if (dist < 26) {
-          hook.caughtItems.push(item);
-          playCatchSound();
-          items.splice(i, 1);
-
-          if (hook.caughtItems.length >= catchCapacity && hook.state === "down") {
-            hook.state = "up";
-          }
+        if (items[i].revealed && Math.hypot(hook.x - items[i].x, hook.worldY - items[i].worldY) < 26) {
+          hook.caughtItems.push(items[i]); playCatchSound(); items.splice(i, 1);
+          if (hook.caughtItems.length >= catchCapacity && hook.state === "down") hook.state = "up";
           break;
         }
       }
     }
   }
 
-  function drawGlowingEmoji(emoji, x, screenY, size, glowColor, pulseOffset = 0, flipX = false) {
+  function drawGlowingEmoji(emoji, x, y, size, glow, pulseOffset = 0, flipX = false) {
     ctx.save();
-    const pulse = 0.8 + Math.sin(Date.now() * 0.006 + pulseOffset) * 0.2;
-
-    const radGrad = ctx.createRadialGradient(x, screenY, 2, x, screenY, size * 1.15);
-    radGrad.addColorStop(0, glowColor + "66");
-    radGrad.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = radGrad;
-    ctx.beginPath();
-    ctx.arc(x, screenY, size * 1.15, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.translate(x, screenY);
-    if (flipX) ctx.scale(-1, 1);
-    ctx.shadowColor = glowColor;
-    ctx.shadowBlur = 14 * pulse;
-    ctx.font = `${size}px Arial`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(emoji, 0, 0);
+    const g = ctx.createRadialGradient(x, y, 2, x, y, size * 1.15);
+    g.addColorStop(0, glow + "66"); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, size * 1.15, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(x, y); if (flipX) ctx.scale(-1, 1);
+    ctx.shadowColor = glow; ctx.shadowBlur = 14 * (0.8 + Math.sin(Date.now() * 0.006 + pulseOffset) * 0.2);
+    ctx.font = `${size}px Arial`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(emoji, 0, 0);
     ctx.restore();
   }
 
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    const isFishing = hook.state !== "idle";
-    const depthMeters = Math.max(0, (hook.worldY - REST_WORLD_Y) / PX_PER_METER);
-    const maxLevelMeters = Math.max(10, getLevelSeaDepth(level));
-    const depthRatio = Math.min(1, depthMeters / maxLevelMeters);
-
     const seaGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-    if (!isFishing) {
-      seaGrad.addColorStop(0, '#1b5280');
-      seaGrad.addColorStop(0.24, '#123e69');
-      seaGrad.addColorStop(0.65, '#09223d');
-      seaGrad.addColorStop(1, '#040e1d');
-    } else {
-      seaGrad.addColorStop(0, depthRatio < 0.25 ? '#123b61' : '#081e36');
-      seaGrad.addColorStop(0.45, '#061629');
-      seaGrad.addColorStop(0.85, '#030b16');
-      seaGrad.addColorStop(1, '#01040a');
-    }
-    ctx.fillStyle = seaGrad;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    seaGrad.addColorStop(0, '#164773'); seaGrad.addColorStop(0.25, '#0b2948'); seaGrad.addColorStop(0.7, '#051426'); seaGrad.addColorStop(1, '#01060e');
+    ctx.fillStyle = seaGrad; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    ctx.save();
     ctx.strokeStyle = "rgba(144, 224, 239, 0.25)";
-    ctx.lineWidth = 1;
-    bubbles.forEach(bub => {
-      ctx.beginPath();
-      ctx.arc(bub.x, bub.y, bub.r, 0, Math.PI * 2);
-      ctx.stroke();
-    });
-    ctx.restore();
+    bubbles.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.stroke(); });
 
-    if (isFishing) {
-      const darknessAlpha = Math.min(0.55, 0.08 + depthRatio * 0.45);
-      ctx.fillStyle = `rgba(1, 4, 10, ${darknessAlpha.toFixed(3)})`;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
-
-    if (isFishing) {
+    const waterY = (ship.y + ship.height - 2) - cameraScrollY;
+    const shipY = ship.y - cameraScrollY;
+    if (waterY > -120) {
       ctx.save();
-      ctx.font = "10px Arial";
-      ctx.textAlign = "right";
-      ctx.fillStyle = "rgba(144, 224, 239, 0.28)";
-      ctx.strokeStyle = "rgba(144, 224, 239, 0.12)";
-      ctx.setLineDash([4, 6]);
-
-      const startMeterMarker = Math.max(5, Math.floor(cameraScrollY / (5 * PX_PER_METER)) * 5);
-      const endMeterMarker = startMeterMarker + 60;
-      for (let m = startMeterMarker; m <= endMeterMarker; m += 5) {
-        const markerScreenY = (REST_WORLD_Y + m * PX_PER_METER) - cameraScrollY;
-        if (markerScreenY > 40 && markerScreenY < canvas.height - 20) {
-          ctx.beginPath();
-          ctx.moveTo(15, markerScreenY);
-          ctx.lineTo(canvas.width - 15, markerScreenY);
-          ctx.stroke();
-          ctx.fillText(`${m}m`, canvas.width - 18, markerScreenY - 4);
-        }
-      }
-      ctx.restore();
-    }
-
-    const waterLineScreenY = (ship.y + ship.height - 2) - cameraScrollY;
-    const shipScreenY = ship.y - cameraScrollY;
-
-    if (waterLineScreenY > -120) {
-      ctx.save();
-      ctx.strokeStyle = '#48cae4';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      for (let x = 0; x <= canvas.width; x += 12) {
-        const waveY = waterLineScreenY + Math.sin(x * 0.05 + Date.now() * 0.004) * 2.5;
-        if (x === 0) ctx.moveTo(x, waveY);
-        else ctx.lineTo(x, waveY);
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      ctx.save();
-      const bobOffset = Math.sin(Date.now() * 0.003) * 2.5;
-      ctx.translate(ship.x + ship.width / 2, shipScreenY + ship.height / 2 + bobOffset);
+      ctx.translate(ship.x + ship.width / 2, shipY + ship.height / 2 + Math.sin(Date.now() * 0.003) * 2.5);
       if (ship.direction === -1) ctx.scale(-1, 1);
-      ctx.font = "54px Arial";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("🚢", 0, 0);
+      ctx.font = "54px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🚢", 0, 0);
       ctx.restore();
     }
 
-    items.forEach((item, idx) => {
-      if (!item.revealed) return;
-      const screenY = item.worldY - cameraScrollY;
-      if (screenY < -30 || screenY > canvas.height + 30) return;
-      drawGlowingEmoji(item.type.emoji, item.x, screenY, item.size, item.type.glow, idx);
-    });
+    items.forEach((o, i) => { if (o.revealed) drawGlowingEmoji(o.type.emoji, o.x, o.worldY - cameraScrollY, o.size, o.type.glow, i); });
+    bombs.forEach((o, i) => { if (o.revealed) drawGlowingEmoji("💣", o.x, o.worldY - cameraScrollY, o.size, "#ff4d6d", i + 5); });
+    jellies.forEach((o, i) => { if (o.revealed) drawGlowingEmoji("🪼", o.x, o.worldY - cameraScrollY + Math.sin(o.phase) * 5, o.size, "#c77dff", i + 9); });
+    sharks.forEach((o, i) => { if (o.revealed) drawGlowingEmoji("🦈", o.x, o.worldY - cameraScrollY, o.size, "#ff595e", i + 13, o.dirX === 1); });
 
-    bombs.forEach((b, idx) => {
-      if (!b.revealed) return;
-      const screenY = b.worldY - cameraScrollY;
-      if (screenY < -30 || screenY > canvas.height + 30) return;
-      drawGlowingEmoji("💣", b.x, screenY, b.size, "#ff4d6d", idx + 5);
-    });
-
-    jellies.forEach((jelly, idx) => {
-      if (!jelly.revealed) return;
-      const screenY = jelly.worldY - cameraScrollY + Math.sin(jelly.phase) * 5;
-      if (screenY < -30 || screenY > canvas.height + 30) return;
-      drawGlowingEmoji("🪼", jelly.x, screenY, jelly.size, "#c77dff", idx + 9);
-    });
-
-    sharks.forEach((shark, idx) => {
-      if (!shark.revealed) return;
-      const screenY = shark.worldY - cameraScrollY;
-      if (screenY < -30 || screenY > canvas.height + 30) return;
-      drawGlowingEmoji("🦈", shark.x, screenY, shark.size, "#ff595e", idx + 13, shark.dirX === 1);
-    });
-
-    const pivotScreenX = ship.x + ship.width / 2;
-    const pivotScreenY = Math.max(-40, waterLineScreenY);
-    const hookScreenY = hook.worldY - cameraScrollY;
-
-    ctx.save();
-    ctx.strokeStyle = '#caf0f8';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(pivotScreenX, pivotScreenY);
-    ctx.lineTo(hook.x, hookScreenY);
-    ctx.stroke();
-
-    if (isFishing) {
-      const hookLight = ctx.createRadialGradient(hook.x, hookScreenY, 4, hook.x, hookScreenY, 62);
-      hookLight.addColorStop(0, "rgba(144, 224, 239, 0.28)");
-      hookLight.addColorStop(1, "rgba(144, 224, 239, 0)");
-      ctx.fillStyle = hookLight;
-      ctx.beginPath();
-      ctx.arc(hook.x, hookScreenY, 62, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.font = "23px Arial";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("🪝", hook.x, hookScreenY);
-    ctx.restore();
-
-    hook.caughtItems.forEach((cItem, idx) => {
-      drawGlowingEmoji(
-        cItem.type.emoji,
-        hook.x + ((idx % 3) * 14 - 14),
-        hookScreenY + 16 + Math.floor(idx / 3) * 14,
-        18,
-        cItem.type.glow,
-        idx
-      );
-    });
-
-    if (explosionEffect) {
-      ctx.save();
-      ctx.shadowColor = "#ff4d6d";
-      ctx.shadowBlur = 22;
-      ctx.font = "46px Arial";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("💥", explosionEffect.x, explosionEffect.screenY);
-      ctx.restore();
-    }
+    const hookY = hook.worldY - cameraScrollY;
+    ctx.strokeStyle = '#caf0f8'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(ship.x + ship.width / 2, Math.max(-40, waterY)); ctx.lineTo(hook.x, hookY); ctx.stroke();
+    ctx.font = "23px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🪝", hook.x, hookY);
+    hook.caughtItems.forEach((c, i) => drawGlowingEmoji(c.type.emoji, hook.x + ((i % 3) * 14 - 14), hookY + 16 + Math.floor(i / 3) * 14, 18, c.type.glow, i));
+    if (explosionEffect) { ctx.font = "46px Arial"; ctx.fillText("💥", explosionEffect.x, explosionEffect.screenY); }
   }
 
-  function gameLoop() {
-    update();
-    draw();
-    requestAnimationFrame(gameLoop);
-  }
+  function gameLoop() { update(); draw(); requestAnimationFrame(gameLoop); }
 
+  applyLanguageUI();
   updateReferralUI();
   updateUI();
   checkAndShowEntryOverlays();
